@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="theme-color" content="#111827">
-<title>SingScore — Pitch Trainer v0.13</title>
+<title>SingScore — Pitch Trainer v0.14</title>
 <style>
   :root { --bg:#f5f7fb; --card:#fff; --ink:#111827; --muted:#667085; --accent:#2563eb; --good:#15803d; --warn:#b45309; }
   *{box-sizing:border-box}
@@ -69,30 +69,19 @@
       <div id="note" class="big">—</div>
       <div id="detail" class="note">Sing a steady note after starting.</div>
     </div>
-  </div>
-
-  <div class="card">
-    <div class="sequence-head">
-      <div><b>Phrase recording</b><br><small id="sequenceCount">0 notes recorded</small></div>
-      <button id="clearSequence" class="secondary" type="button">Clear phrase</button>
+    <div style="border-top:1px solid var(--line);margin-top:22px;padding-top:18px">
+      <div class="sequence-head">
+        <div><b>Captured phrase — music staff</b><br><small id="sequenceCount">0 notes recorded</small></div>
+        <div class="buttons">
+          <button id="clearSequence" class="secondary" type="button">Clear phrase</button>
+          <button id="phraseStaffReset" class="secondary" type="button">View beginning</button>
+        </div>
+      </div>
+      <div class="phrase-staff-scroll" id="phraseStaffScroll" style="margin-top:12px">
+        <canvas id="phraseStaff" width="640" height="210"></canvas>
+      </div>
+      <p class="phrase-staff-note">Notes are captured automatically while the microphone is on. Each sustained note is recorded once with an estimated duration. Brief gaps and detectable re-attacks can separate repeated notes of the same pitch. Note positions show pitch; spacing and duration labels show measured timing. This records detected notes, not an audio file.</p>
     </div>
-    <div class="buttons" style="margin-top:12px">
-      <button id="recordPhrase" type="button" disabled>Start phrase</button>
-      <button id="finishPhrase" class="secondary" type="button" disabled>Finish phrase</button>
-    </div>
-    <div id="phraseStatus" class="status" aria-live="polite">Start the microphone, then start a phrase.</div>
-    <small>Start a phrase before singing, then finish it when you are done. Each sustained note is recorded once with an estimated duration. Brief gaps and detectable re-attacks can separate repeated notes of the same pitch. Notes are shown at their actual sounding octave. This records detected notes, not an audio file.</small>
-  </div>
-
-  <div class="card">
-    <div class="sequence-head">
-      <div><b>Captured phrase — music staff</b><br><small>Notes arranged in singing order</small></div>
-      <button id="phraseStaffReset" class="secondary" type="button">View beginning</button>
-    </div>
-    <div class="phrase-staff-scroll" id="phraseStaffScroll" style="margin-top:12px">
-      <canvas id="phraseStaff" width="640" height="210"></canvas>
-    </div>
-    <p class="phrase-staff-note">Note positions show pitch. The spacing and duration labels show the measured timing; standard note values and rests are not assigned yet. Use the octave controls above to change the displayed register without changing the recorded pitches.</p>
   </div>
 
   <div class="card">
@@ -124,8 +113,6 @@ const statusEl=document.getElementById('status'), meter=document.getElementById(
 const noteEl=document.getElementById('note'), detailEl=document.getElementById('detail');
 const hzEl=document.getElementById('hz'), scoreEl=document.getElementById('score'), centsEl=document.getElementById('cents'), signalEl=document.getElementById('signal');
 const sequenceCountEl=document.getElementById('sequenceCount');
-const recordPhraseBtn=document.getElementById('recordPhrase'), finishPhraseBtn=document.getElementById('finishPhrase');
-const phraseStatusEl=document.getElementById('phraseStatus');
 const conf=document.getElementById('confidence'), confVal=document.getElementById('confVal');
 conf.oninput=()=>confVal.textContent=conf.value;
 
@@ -543,7 +530,7 @@ async function start(){
     audio.source.connect(audio.analyser);
     active=true;startBtn.disabled=true;stopBtn.disabled=false;
     statusEl.textContent='Listening… sing a steady note.';
-    updatePhraseControls();
+    startPhrase();
     const buf=new Float32Array(audio.analyser.fftSize);
     function loop(){
       if(!active)return;
@@ -565,14 +552,6 @@ function stop(){
   if(audio.ctx)audio.ctx.close();
   audio.stream=null;audio.ctx=null;audio.source=null;audio.analyser=null;audio.raf=null;
   startBtn.disabled=false;stopBtn.disabled=true;statusEl.textContent='Microphone is off.';
-  updatePhraseControls();
-}
-function updatePhraseControls(){
-  recordPhraseBtn.disabled=!active || phraseRecording;
-  finishPhraseBtn.disabled=!phraseRecording;
-  if(phraseRecording) phraseStatusEl.textContent='Recording phrase… sing naturally, then tap Finish phrase.';
-  else if(!active) phraseStatusEl.textContent='Start the microphone, then start a phrase.';
-  else phraseStatusEl.textContent=noteSequence.length ? 'Phrase finished. You can review it or start another phrase.' : 'Microphone is ready. Tap Start phrase when you are ready to sing.';
 }
 function startPhrase(){
   if(!active || phraseRecording) return;
@@ -582,16 +561,12 @@ function startPhrase(){
   resetArticulationState();
   phraseRecording=true;
   renderNoteSequence();
-  updatePhraseControls();
 }
 function finishPhrase(){
   if(!phraseRecording) return;
   endSequenceNote(performance.now());
   phraseRecording=false;
-  updatePhraseControls();
 }
-recordPhraseBtn.onclick=startPhrase;
-finishPhraseBtn.onclick=finishPhrase;
 startBtn.onclick=start;stopBtn.onclick=stop;
 document.getElementById('clear').onclick=()=>{
   history=[];rawHistory.length=0;endSequenceNote(performance.now());resetStabilizer();lastNote=null;
@@ -602,9 +577,8 @@ document.getElementById('clear').onclick=()=>{
 document.getElementById('clearSequence').onclick=()=>{
   noteSequence.length=0;activeSequenceNote=null;pendingSequenceNote=null;pendingSequenceSince=0;
   resetArticulationState();renderNoteSequence();
-  updatePhraseControls();
 };
-updatePhraseControls();
+
 </script>
 </body>
 </html>
