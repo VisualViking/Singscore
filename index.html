@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="theme-color" content="#111827">
-<title>SingScore — Pitch Trainer v0.18</title>
+<title>SingScore — Pitch Trainer v0.19</title>
 <style>
   :root { --bg:#f5f7fb; --card:#fff; --ink:#111827; --muted:#667085; --accent:#2563eb; --good:#15803d; --warn:#b45309; }
   *{box-sizing:border-box}
@@ -50,7 +50,7 @@
 <body>
 <div class="wrap">
   <h1>🎤 SingScore</h1>
-  <p class="sub">Pitch Trainer v0.18 — Steady capture and image preview</p>
+  <p class="sub">Pitch Trainer v0.19 — Improved hymnal text detection</p>
   <p class="sub">Sing a steady note and see where your pitch falls on the music staff. Scan hymnal pages to identify songs; microphone and phrase capture remain available.</p>
 
   <div class="card">
@@ -664,27 +664,60 @@ document.getElementById('startCamera').onclick=async()=>{
   }
 };
 function cleanSongTitle(text){
-  return text.replace(/^\\s*\\d{2,4}\\s*/,'')
-    .replace(/\\b(?:Acc|CP|SATB)\\b.*$/i,'')
-    .replace(/\\s+/g,' ').replace(/^[|:;,.\\-]+|[|:;,.\\-]+$/g,'').trim();
+  return text.replace(/^\s*\d{2,4}\s*/,'')
+    .replace(/\b(?:Acc|CP|SATB)\b.*$/i,'')
+    .replace(/\s+/g,' ')
+    .replace(/^[|:;,.—\-]+|[|:;,.—\-]+$/g,'')
+    .trim();
 }
 function songsFromOcr(data){
-  const lines=(data.lines||[]).map(line=>({text:(line.text||'').trim(),y:(line.bbox?.y0??0),x:(line.bbox?.x0??0),confidence:line.confidence??0})).filter(x=>x.text);
+  // Tesseract returns separate text lines with page coordinates. Hymn numbers
+  // and titles are often on adjacent lines, not the same line.
+  const lines=(data.lines||[]).map(line=>{
+    const box=line.bbox||{};
+    return {
+      text:(line.text||'').trim(),
+      y:((box.y0??0)+(box.y1??box.y0??0))/2,
+      x:((box.x0??0)+(box.x1??box.x0??0))/2,
+      confidence:line.confidence??0
+    };
+  }).filter(line=>line.text);
   const found=[];
+  const numberPattern=/\b(\d{2,4})\b/;
   for(let i=0;i<lines.length;i++){
-    const line=lines[i];
-    const match=line.text.match(/(?:^|\\b)(\\d{2,4})(?:\\b|$)/);
+    const numberLine=lines[i];
+    const match=numberLine.text.match(numberPattern);
     if(!match) continue;
     const number=match[1];
-    let title=cleanSongTitle(line.text.replace(match[0],' '));
+    let title=cleanSongTitle(numberLine.text.replace(match[0],' '));
+
     if(title.length<3 || !/[A-Za-z]{2}/.test(title)){
-      const nearby=lines.filter((x,j)=>j!==i && Math.abs(x.y-line.y)<190 && x.text.length>4);
-      nearby.sort((a,b)=>Math.abs(a.y-line.y)-Math.abs(b.y-line.y));
-      const candidate=nearby.find(x=>/[A-Za-z]{3}/.test(x.text) && !/^(?:Acc|CP|Text|Music|Verse|Refrain|Copyright|Here|I will|I give|Holy|Oh|My|This)/i.test(x.text));
-      if(candidate) title=cleanSongTitle(candidate.text);
+      const candidates=lines
+        .map((candidate,index)=>{
+          if(index===i) return null;
+          const cleaned=cleanSongTitle(candidate.text);
+          const words=cleaned.split(/\s+/).filter(Boolean);
+          if(cleaned.length<4 || cleaned.length>90 || !/[A-Za-z]{3}/.test(cleaned)) return null;
+          const dy=Math.abs(candidate.y-numberLine.y);
+          const dx=Math.abs(candidate.x-numberLine.x);
+          // Keep the association within the same nearby page/column region.
+          if(dy>260 || dx>620) return null;
+          const letters=cleaned.replace(/[^A-Za-z]/g,'');
+          const upper=letters ? (letters.match(/[A-Z]/g)||[]).length/letters.length : 0;
+          const titleStyleBonus=upper>0.48 ? 65 : 0;
+          const compactTitleBonus=words.length>=2 && words.length<=8 ? 35 : 0;
+          const lyricPenalty=/\b(?:my heart|my life|my soul|among you|teach us|bless the|we will|i will choose love)\b/i.test(cleaned) ? 90 : 0;
+          const score=dy+(dx*0.28)-titleStyleBonus-compactTitleBonus+lyricPenalty;
+          return {text:cleaned,score,index};
+        })
+        .filter(Boolean)
+        .sort((a,b)=>a.score-b.score);
+      if(candidates.length) title=candidates[0].text;
     }
-    if(title.length>2 && title.length<100 && !found.some(x=>x.number===number))
+
+    if(title.length>2 && title.length<100 && !found.some(song=>song.number===number)){
       found.push({number,title});
+    }
   }
   return found;
 }
