@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="theme-color" content="#111827">
-<title>SingScore — Pitch Trainer v0.17</title>
+<title>SingScore — Pitch Trainer v0.18</title>
 <style>
   :root { --bg:#f5f7fb; --card:#fff; --ink:#111827; --muted:#667085; --accent:#2563eb; --good:#15803d; --warn:#b45309; }
   *{box-sizing:border-box}
@@ -36,6 +36,7 @@
   .phrase-staff-note{font-size:13px;color:var(--muted);margin:9px 0 0}
   .scan-panel{display:none}
   .scan-video{width:100%;max-height:55vh;object-fit:contain;background:#111;border-radius:12px}
+  .scan-preview{display:block;width:100%;max-height:55vh;object-fit:contain;background:#111;border-radius:12px}
   .scan-results{display:grid;gap:9px;margin-top:12px}
   .scan-result{padding:12px;border:1px solid #d9dee8;border-radius:12px;background:#f8fafc}
   .scan-result strong{display:block;font-size:16px}
@@ -49,7 +50,7 @@
 <body>
 <div class="wrap">
   <h1>🎤 SingScore</h1>
-  <p class="sub">Pitch Trainer v0.17 — Copy recognized text</p>
+  <p class="sub">Pitch Trainer v0.18 — Steady capture and image preview</p>
   <p class="sub">Sing a steady note and see where your pitch falls on the music staff. Scan hymnal pages to identify songs; microphone and phrase capture remain available.</p>
 
   <div class="card">
@@ -58,10 +59,13 @@
     <button id="openScanner" type="button">📷 Scan Hymnal</button>
     <div id="scanPanel" class="scan-panel" style="margin-top:14px">
       <video id="scanVideo" class="scan-video" autoplay playsinline muted></video>
+      <canvas id="scanPreview" class="scan-preview" hidden></canvas>
       <div id="scanStatus" class="scan-status">Start the camera, then point it at a hymnal page.</div>
       <div class="scan-actions">
         <button id="startCamera" type="button">Open camera</button>
-        <button id="capturePage" type="button" class="secondary" disabled>Capture &amp; scan page</button>
+        <button id="capturePage" type="button" class="secondary" disabled>Capture page</button>
+        <button id="useCapturedImage" type="button" hidden>Use Image</button>
+        <button id="retakeCapture" type="button" class="secondary" hidden>Retake</button>
         <button id="finishScan" type="button" class="secondary" disabled>Finish scanning</button>
         <button id="closeScanner" type="button" class="secondary">Close</button>
       </div>
@@ -622,6 +626,11 @@ const scanPanel=document.getElementById('scanPanel');
 const scanVideo=document.getElementById('scanVideo');
 const scanCanvas=document.getElementById('scanCanvas');
 const scanCtx=scanCanvas.getContext('2d');
+const scanPreview=document.getElementById('scanPreview');
+const previewCtx=scanPreview.getContext('2d');
+const useCapturedImage=document.getElementById('useCapturedImage');
+const retakeCapture=document.getElementById('retakeCapture');
+let capturedImageReady=false, captureCountdown=false;
 const scanStatus=document.getElementById('scanStatus');
 const scanResults=document.getElementById('scanResults');
 const scanRaw=document.getElementById('scanRaw');
@@ -647,7 +656,9 @@ document.getElementById('startCamera').onclick=async()=>{
     document.getElementById('capturePage').disabled=false;
     document.getElementById('startCamera').disabled=true;
     document.getElementById('finishScan').disabled=false;
-    scanStatus.textContent='Camera ready. For best results, scan one page at a time, fill the frame with the page, keep it flat and steady, and use bright even lighting.';
+    scanVideo.style.display='block';
+    scanPreview.hidden=true;
+    scanStatus.textContent='Camera ready. Scan one page at a time. Fill the frame, keep the page flat, and use bright even lighting.';
   }catch(err){
     scanStatus.textContent='Could not open camera: '+err.message+' Check permission and use the HTTPS app address.';
   }
@@ -694,16 +705,60 @@ function renderScanResults(){
     item.append(title,note);scanResults.appendChild(item);
   });
 }
+function showLiveCamera(){
+  capturedImageReady=false;
+  scanPreview.hidden=true;
+  scanVideo.style.display='block';
+  useCapturedImage.hidden=true;
+  retakeCapture.hidden=true;
+  document.getElementById('capturePage').hidden=false;
+  document.getElementById('capturePage').disabled=!scanStream;
+}
 document.getElementById('capturePage').onclick=async()=>{
-  if(scanBusy || !scanStream || !scanVideo.videoWidth) return;
-  scanBusy=true;
+  if(scanBusy || captureCountdown || !scanStream || !scanVideo.videoWidth) return;
+  captureCountdown=true;
   const captureButton=document.getElementById('capturePage');
   captureButton.disabled=true;
   try{
-    // Upscale and increase contrast before OCR. This helps small hymn numbers and titles.
+    // Allow autofocus and hand position to settle before freezing a single frame.
+    for(let seconds=2;seconds>0;seconds--){
+      scanStatus.textContent='Hold the page steady — capturing in '+seconds+'…';
+      await new Promise(resolve=>setTimeout(resolve,1000));
+    }
+    if(!scanStream || !scanVideo.videoWidth) throw new Error('Camera stopped before the picture was captured.');
     const scale=2;
-    scanCanvas.width=scanVideo.videoWidth*scale;scanCanvas.height=scanVideo.videoHeight*scale;
-    scanCtx.drawImage(scanVideo,0,0,scanCanvas.width,scanCanvas.height);
+    scanPreview.width=scanVideo.videoWidth*scale;
+    scanPreview.height=scanVideo.videoHeight*scale;
+    previewCtx.drawImage(scanVideo,0,0,scanPreview.width,scanPreview.height);
+    capturedImageReady=true;
+    scanVideo.style.display='none';
+    scanPreview.hidden=false;
+    captureButton.hidden=true;
+    useCapturedImage.hidden=false;
+    retakeCapture.hidden=false;
+    scanStatus.textContent='Image captured. Check that the page is sharp and readable, then choose Use Image or Retake.';
+  }catch(err){
+    scanStatus.textContent='Capture failed: '+err.message;
+    captureButton.disabled=!scanStream;
+  }finally{
+    captureCountdown=false;
+  }
+};
+retakeCapture.onclick=()=>{
+  if(scanBusy) return;
+  showLiveCamera();
+  scanStatus.textContent='Live camera restored. Adjust the page and capture again when ready.';
+};
+useCapturedImage.onclick=async()=>{
+  if(scanBusy || !capturedImageReady) return;
+  scanBusy=true;
+  useCapturedImage.disabled=true;
+  retakeCapture.disabled=true;
+  try{
+    // Process the frozen preview, not a changing live camera frame.
+    scanCanvas.width=scanPreview.width;
+    scanCanvas.height=scanPreview.height;
+    scanCtx.drawImage(scanPreview,0,0);
     const pixels=scanCtx.getImageData(0,0,scanCanvas.width,scanCanvas.height);
     const d=pixels.data;
     for(let i=0;i<d.length;i+=4){
@@ -712,7 +767,7 @@ document.getElementById('capturePage').onclick=async()=>{
       d[i]=d[i+1]=d[i+2]=enhanced;
     }
     scanCtx.putImageData(pixels,0,0);
-    scanStatus.textContent='Enhancing the page and recognizing printed text. The image is processed in this browser and is not saved by SingScore.';
+    scanStatus.textContent='Recognizing the frozen page. The image is processed in this browser and is not saved by SingScore.';
     if(!ocrWorker){
       if(!window.Tesseract) throw new Error('Text recognition library did not load. Check your internet connection and reload the app.');
       ocrWorker=await Tesseract.createWorker('eng');
@@ -727,17 +782,26 @@ document.getElementById('capturePage').onclick=async()=>{
       else detectedSongs.push(song);
     });
     renderScanResults();
+    useCapturedImage.hidden=true;
     scanStatus.textContent=found.length
-      ? 'Page scanned. Found '+found.length+' possible song entries. Scan another page or finish.'
-      : 'Page scanned, but no clear song-number/title pairs were found. Inspect the recognized text or try a closer scan.';
+      ? 'Page scanned. Found '+found.length+' possible song entries. Retake to scan again, or finish.'
+      : 'Page scanned, but no clear song-number/title pairs were found. You can retake the picture or inspect the recognized text.';
   }catch(err){
-    scanStatus.textContent='Scanning failed: '+err.message;
+    scanStatus.textContent='Scanning failed: '+err.message+' You can retake the picture and try again.';
+    useCapturedImage.hidden=false;
   }finally{
-    scanBusy=false;captureButton.disabled=!scanStream;
+    scanBusy=false;
+    useCapturedImage.disabled=false;
+    retakeCapture.disabled=false;
   }
 };
 document.getElementById('finishScan').onclick=async()=>{
   await stopScanCamera();
+  scanVideo.style.display='block';
+  scanPreview.hidden=true;
+  useCapturedImage.hidden=true;
+  retakeCapture.hidden=true;
+  document.getElementById('capturePage').hidden=false;
   scanStatus.textContent=detectedSongs.length
     ? 'Scanning finished. Review the song list; OCR results may need correction.'
     : 'No songs identified. Try scanning again with better framing and lighting.';
@@ -768,6 +832,7 @@ document.getElementById('copyScanText').onclick=async()=>{
 };
 document.getElementById('closeScanner').onclick=async()=>{
   await stopScanCamera();
+  showLiveCamera();
   scanPanel.style.display='none';
 };
 
