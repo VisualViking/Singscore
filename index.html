@@ -34,13 +34,23 @@
   .phrase-staff-scroll{width:100%;overflow-x:auto;overflow-y:hidden;border:1px solid #d9dee8;border-radius:12px;background:#fff;-webkit-overflow-scrolling:touch}
   #phraseStaff{display:block;width:auto;max-width:none;height:210px;border:0;border-radius:0}
   .phrase-staff-note{font-size:13px;color:var(--muted);margin:9px 0 0}
+  .scan-panel{display:none}
+  .scan-video{width:100%;max-height:55vh;object-fit:contain;background:#111;border-radius:12px}
+  .scan-results{display:grid;gap:9px;margin-top:12px}
+  .scan-result{padding:12px;border:1px solid #d9dee8;border-radius:12px;background:#f8fafc}
+  .scan-result strong{display:block;font-size:16px}
+  .scan-result small{display:block;margin-top:3px}
+  .scan-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+  .scan-actions button{font-size:14px;padding:10px 12px}
+  .scan-status{font-weight:650;margin:10px 0;color:var(--muted)}
+  .scan-raw{white-space:pre-wrap;max-height:180px;overflow:auto;background:#f8fafc;padding:10px;border-radius:10px;font-size:12px;color:#475467}
 </style>
 </head>
 <body>
 <div class="wrap">
   <h1>🎤 SingScore</h1>
-  <p class="sub">Pitch Trainer v0.14</p>
-  <p class="sub">Sing a steady note and see where your pitch falls on the music staff. Version 0.14 automatically captures your singing phrase while the microphone is on.</p>
+  <p class="sub">Pitch Trainer v0.15 — Hymnal scanner preview</p>
+  <p class="sub">Sing a steady note and see where your pitch falls on the music staff. Scan hymnal pages to identify songs; microphone and phrase capture remain available.</p>
 
   <div class="card">
     <div class="buttons">
