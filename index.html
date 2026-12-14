@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="theme-color" content="#111827">
-<title>SingScore — Pitch Trainer v0.14</title>
+<title>SingScore — Pitch Trainer v0.15</title>
 <style>
   :root { --bg:#f5f7fb; --card:#fff; --ink:#111827; --muted:#667085; --accent:#2563eb; --good:#15803d; --warn:#b45309; }
   *{box-sizing:border-box}
@@ -51,6 +51,28 @@
   <h1>🎤 SingScore</h1>
   <p class="sub">Pitch Trainer v0.15 — Hymnal scanner preview</p>
   <p class="sub">Sing a steady note and see where your pitch falls on the music staff. Scan hymnal pages to identify songs; microphone and phrase capture remain available.</p>
+
+  <div class="card">
+    <b>Practice from your hymnal</b>
+    <p class="sub" style="margin-top:6px">Scan a page to identify its song titles and numbers.</p>
+    <button id="openScanner" type="button">📷 Scan Hymnal</button>
+    <div id="scanPanel" class="scan-panel" style="margin-top:14px">
+      <video id="scanVideo" class="scan-video" autoplay playsinline muted></video>
+      <div id="scanStatus" class="scan-status">Start the camera, then point it at a hymnal page.</div>
+      <div class="scan-actions">
+        <button id="startCamera" type="button">Open camera</button>
+        <button id="capturePage" type="button" class="secondary" disabled>Capture &amp; scan page</button>
+        <button id="finishScan" type="button" class="secondary" disabled>Finish scanning</button>
+        <button id="closeScanner" type="button" class="secondary">Close</button>
+      </div>
+      <div id="scanResults" class="scan-results"></div>
+      <details style="margin-top:12px">
+        <summary>Show recognized text (troubleshooting)</summary>
+        <pre id="scanRaw" class="scan-raw">No page scanned yet.</pre>
+      </details>
+      <canvas id="scanCanvas" hidden></canvas>
+    </div>
+  </div>
 
   <div class="card">
     <div class="buttons">
@@ -116,6 +138,7 @@
   </div>
 </div>
 
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
 <script>
 const audio = {ctx:null, stream:null, source:null, analyser:null, raf:null};
 const startBtn=document.getElementById('start'), stopBtn=document.getElementById('stop');
@@ -587,6 +610,126 @@ document.getElementById('clear').onclick=()=>{
 document.getElementById('clearSequence').onclick=()=>{
   noteSequence.length=0;activeSequenceNote=null;pendingSequenceNote=null;pendingSequenceSince=0;
   resetArticulationState();renderNoteSequence();
+};
+
+
+ // --- Hymnal scanner prototype: OCR song numbers and titles only ---
+const scanPanel=document.getElementById('scanPanel');
+const scanVideo=document.getElementById('scanVideo');
+const scanCanvas=document.getElementById('scanCanvas');
+const scanCtx=scanCanvas.getContext('2d');
+const scanStatus=document.getElementById('scanStatus');
+const scanResults=document.getElementById('scanResults');
+const scanRaw=document.getElementById('scanRaw');
+let scanStream=null, ocrWorker=null, scanBusy=false;
+const detectedSongs=[];
+document.getElementById('openScanner').onclick=()=>{
+  scanPanel.style.display='block';
+  scanStatus.textContent='Open the camera to begin. You can scan multiple pages.';
+  scanPanel.scrollIntoView({behavior:'smooth',block:'nearest'});
+};
+async function stopScanCamera(){
+  if(scanStream) scanStream.getTracks().forEach(track=>track.stop());
+  scanStream=null;scanVideo.srcObject=null;
+  document.getElementById('capturePage').disabled=true;
+  document.getElementById('startCamera').disabled=false;
+}
+document.getElementById('startCamera').onclick=async()=>{
+  try{
+    if(!navigator.mediaDevices?.getUserMedia) throw new Error('Camera access is unavailable in this browser.');
+    scanStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}},audio:false});
+    scanVideo.srcObject=scanStream;
+    await scanVideo.play();
+    document.getElementById('capturePage').disabled=false;
+    document.getElementById('startCamera').disabled=true;
+    document.getElementById('finishScan').disabled=false;
+    scanStatus.textContent='Camera ready. Frame a page or two-page spread, then capture it.';
+  }catch(err){
+    scanStatus.textContent='Could not open camera: '+err.message+' Check permission and use the HTTPS app address.';
+  }
+};
+function cleanSongTitle(text){
+  return text.replace(/^\\s*\\d{2,4}\\s*/,'')
+    .replace(/\\b(?:Acc|CP|SATB)\\b.*$/i,'')
+    .replace(/\\s+/g,' ').replace(/^[|:;,.\\-]+|[|:;,.\\-]+$/g,'').trim();
+}
+function songsFromOcr(data){
+  const lines=(data.lines||[]).map(line=>({text:(line.text||'').trim(),y:(line.bbox?.y0??0)})).filter(x=>x.text);
+  const found=[];
+  for(let i=0;i<lines.length;i++){
+    const line=lines[i];
+    const match=line.text.match(/(?:^|\\b)(\\d{2,4})(?:\\b|$)/);
+    if(!match) continue;
+    const number=match[1];
+    let title=cleanSongTitle(line.text.replace(match[0],' '));
+    if(title.length<3 || !/[A-Za-z]{2}/.test(title)){
+      const nearby=lines.filter((x,j)=>j!==i && Math.abs(x.y-line.y)<95 && x.text.length>4);
+      nearby.sort((a,b)=>Math.abs(a.y-line.y)-Math.abs(b.y-line.y));
+      const candidate=nearby.find(x=>/[A-Z][a-z].*[A-Za-z]/.test(x.text) && !/^(?:Acc|CP|Text|Music|Verse|Refrain|Copyright)/i.test(x.text));
+      if(candidate) title=cleanSongTitle(candidate.text);
+    }
+    if(title.length>2 && title.length<100 && !found.some(x=>x.number===number))
+      found.push({number,title});
+  }
+  return found;
+}
+function renderScanResults(){
+  scanResults.replaceChildren();
+  if(!detectedSongs.length){
+    const empty=document.createElement('div');empty.className='scan-result';
+    const strong=document.createElement('strong');strong.textContent='No song titles identified yet';
+    const small=document.createElement('small');small.textContent='Try better lighting, move closer, or scan one page at a time. You can inspect the recognized text below.';
+    empty.append(strong,small);scanResults.appendChild(empty);return;
+  }
+  detectedSongs.forEach(song=>{
+    const item=document.createElement('div');item.className='scan-result';
+    const title=document.createElement('strong');
+    title.textContent=(song.number? song.number+' — ':'')+song.title;
+    const note=document.createElement('small');
+    note.textContent='Possible match from text recognition. Verify the title; music notation is not read in this version.';
+    item.append(title,note);scanResults.appendChild(item);
+  });
+}
+document.getElementById('capturePage').onclick=async()=>{
+  if(scanBusy || !scanStream || !scanVideo.videoWidth) return;
+  scanBusy=true;
+  const captureButton=document.getElementById('capturePage');
+  captureButton.disabled=true;
+  try{
+    scanCanvas.width=scanVideo.videoWidth;scanCanvas.height=scanVideo.videoHeight;
+    scanCtx.drawImage(scanVideo,0,0,scanCanvas.width,scanCanvas.height);
+    scanStatus.textContent='Recognizing printed text. The captured frame is processed in this browser and is not saved by SingScore.';
+    if(!ocrWorker){
+      if(!window.Tesseract) throw new Error('Text recognition library did not load. Check your internet connection and reload the app.');
+      ocrWorker=await Tesseract.createWorker('eng');
+    }
+    const result=await ocrWorker.recognize(scanCanvas);
+    scanRaw.textContent=result.data.text||'No text recognized.';
+    const found=songsFromOcr(result.data);
+    found.forEach(song=>{
+      const existing=detectedSongs.find(x=>x.number===song.number);
+      if(existing){if(song.title.length>existing.title.length) existing.title=song.title;}
+      else detectedSongs.push(song);
+    });
+    renderScanResults();
+    scanStatus.textContent=found.length
+      ? 'Page scanned. Found '+found.length+' possible song entries. Scan another page or finish.'
+      : 'Page scanned, but no clear song-number/title pairs were found. Inspect the recognized text or try a closer scan.';
+  }catch(err){
+    scanStatus.textContent='Scanning failed: '+err.message;
+  }finally{
+    scanBusy=false;captureButton.disabled=!scanStream;
+  }
+};
+document.getElementById('finishScan').onclick=async()=>{
+  await stopScanCamera();
+  scanStatus.textContent=detectedSongs.length
+    ? 'Scanning finished. Review the song list; OCR results may need correction.'
+    : 'No songs identified. Try scanning again with better framing and lighting.';
+};
+document.getElementById('closeScanner').onclick=async()=>{
+  await stopScanCamera();
+  scanPanel.style.display='none';
 };
 
 </script>
