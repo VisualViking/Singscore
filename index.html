@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="theme-color" content="#111827">
-<title>SingScore — Pitch Trainer v0.16</title>
+<title>SingScore — Pitch Trainer v0.17</title>
 <style>
   :root { --bg:#f5f7fb; --card:#fff; --ink:#111827; --muted:#667085; --accent:#2563eb; --good:#15803d; --warn:#b45309; }
   *{box-sizing:border-box}
@@ -49,7 +49,7 @@
 <body>
 <div class="wrap">
   <h1>🎤 SingScore</h1>
-  <p class="sub">Pitch Trainer v0.16 — Hymnal scanner improvements</p>
+  <p class="sub">Pitch Trainer v0.17 — Copy recognized text</p>
   <p class="sub">Sing a steady note and see where your pitch falls on the music staff. Scan hymnal pages to identify songs; microphone and phrase capture remain available.</p>
 
   <div class="card">
@@ -66,6 +66,10 @@
         <button id="closeScanner" type="button" class="secondary">Close</button>
       </div>
       <div id="scanResults" class="scan-results"></div>
+      <div class="scan-actions">
+        <button id="copyScanText" type="button" class="secondary">Copy recognized text</button>
+        <span id="copyScanStatus" class="scan-status" aria-live="polite"></span>
+      </div>
       <details style="margin-top:12px">
         <summary>Show recognized text (troubleshooting)</summary>
         <pre id="scanRaw" class="scan-raw">No page scanned yet.</pre>
@@ -737,6 +741,30 @@ document.getElementById('finishScan').onclick=async()=>{
   scanStatus.textContent=detectedSongs.length
     ? 'Scanning finished. Review the song list; OCR results may need correction.'
     : 'No songs identified. Try scanning again with better framing and lighting.';
+};
+document.getElementById('copyScanText').onclick=async()=>{
+  const text=scanRaw.textContent||'';
+  const status=document.getElementById('copyScanStatus');
+  if(!text || text==='No page scanned yet.'){
+    status.textContent='Scan a page first.';
+    return;
+  }
+  try{
+    if(navigator.clipboard && window.isSecureContext){
+      await navigator.clipboard.writeText(text);
+    }else{
+      const temp=document.createElement('textarea');
+      temp.value=text;temp.setAttribute('readonly','');
+      temp.style.position='fixed';temp.style.opacity='0';
+      document.body.appendChild(temp);temp.select();
+      const copied=document.execCommand('copy');
+      temp.remove();
+      if(!copied) throw new Error('Copy is not supported by this browser.');
+    }
+    status.textContent='Recognized text copied. You can paste it into this chat.';
+  }catch(err){
+    status.textContent='Could not copy automatically. Open “Show recognized text”, select the text, and use Copy.';
+  }
 };
 document.getElementById('closeScanner').onclick=async()=>{
   await stopScanCamera();
