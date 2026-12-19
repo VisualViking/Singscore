@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="theme-color" content="#111827">
-<title>SingScore — Pitch Trainer v0.23</title>
+<title>SingScore — Pitch Trainer v0.24</title>
 <style>
   :root { --bg:#f5f7fb; --card:#fff; --ink:#111827; --muted:#667085; --accent:#2563eb; --good:#15803d; --warn:#b45309; }
   *{box-sizing:border-box}
@@ -50,7 +50,7 @@
 <body>
 <div class="wrap">
   <h1>🎤 SingScore</h1>
-  <p class="sub">Pitch Trainer v0.23 — Hymn number first</p>
+  <p class="sub">Pitch Trainer v0.24 — Hymn number first</p>
   <p class="sub">Sing a steady note and see where your pitch falls on the music staff. Scan hymnal pages to identify songs; microphone and phrase capture remain available.</p>
 
   <div class="card">
@@ -669,30 +669,14 @@ function cleanSongTitle(text){
     .trim();
 }
 function songsFromOcr(data){
-  // Prefer Tesseract's positioned lines. Fall back to plain OCR lines if
-  // the browser/library version does not provide bounding boxes.
-  let sourceLines=Array.isArray(data.lines)?data.lines:[];
-  let lines=sourceLines.map((line,index)=>{
-    const box=line.bbox||{};
-    return {
-      text:(line.text||'').trim(),
-      y:((box.y0??index*100)+(box.y1??box.y0??index*100))/2,
-      x:((box.x0??0)+(box.x1??box.x0??0))/2,
-      confidence:line.confidence??0
-    };
-  }).filter(line=>line.text);
-  if(!lines.length){
-    lines=(data.text||'').split(/\\r?\\n/).map((text,index)=>({
-      text:text.trim(),y:index*100,x:0,confidence:0
-    })).filter(line=>line.text);
-  }
+  const rawLines=(data.text||'').split(/\r?\n/).map(text=>text.trim()).filter(Boolean);
+  const lines=rawLines.map((text,index)=>({text,index}));
   const found=[];
-  // Accept only a standalone three-character hymn number (with common OCR
-  // substitutions). Crucially, keep the number even when no title line is
-  // close enough: a bad title match must not erase a correctly read number.
+  // Use the plain OCR transcript as the primary source for hymn numbers.
+  // Tesseract can split or merge positioned word boxes differently from the
+  // readable transcript, which previously caused valid numbers to disappear.
   for(let i=0;i<lines.length;i++){
-    const numberLine=lines[i];
-    const raw=numberLine.text.replace(/^[#№]\\s*/,'').replace(/^[|:;,.—*-]+|[|:;,.—*-]+$/g,'').trim();
+    const raw=lines[i].text.replace(/^[#№]\s*/,'').replace(/^[|:;,.—*-]+|[|:;,.—*-]+$/g,'').trim();
     let number=null,uncertain=false;
     if(/^[0-9SIO]{3}$/i.test(raw)){
       number=raw.toUpperCase().replace(/S/g,'5').replace(/[IO]/g,'1');
@@ -701,27 +685,34 @@ function songsFromOcr(data){
     }else{
       continue;
     }
-    const candidates=lines.map((candidate,index)=>{
-      if(index===i) return null;
-      const cleaned=cleanSongTitle(candidate.text);
-      const words=cleaned.split(/\\s+/).filter(Boolean);
+    if(found.some(song=>song.number===number)) continue;
+    const candidates=[];
+    for(let j=Math.max(0,i-6);j<=Math.min(lines.length-1,i+6);j++){
+      if(j===i) continue;
+      const cleaned=cleanSongTitle(lines[j].text);
+      const words=cleaned.split(/\s+/).filter(Boolean);
       const letters=cleaned.replace(/[^A-Za-z]/g,'');
-      if(letters.length<5 || cleaned.length>85 || words.length<2 || words.length>10) return null;
-      if(/\\b(?:refrain|verse|cantor|descant|alto|tenor|bass|soprano|stanza|repeat|chorus)\\b/i.test(cleaned)) return null;
-      const dy=Math.abs(candidate.y-numberLine.y);
-      const dx=Math.abs(candidate.x-numberLine.x);
-      // The original limits were too tight for titles printed below or to
-      // the side of a hymn number on a full-page camera image.
-      if(dy>650 || dx>1250) return null;
+      if(letters.length<5||cleaned.length>85||words.length<2||words.length>10) continue;
+      if(/\b(?:refrain|verse|cantor|descant|alto|tenor|bass|soprano|stanza|repeat|chorus)\b/i.test(cleaned)) continue;
       const upper=(letters.match(/[A-Z]/g)||[]).length/letters.length;
       const titleLike=upper>0.48?35:upper>0.30?15:0;
-      const lyricPenalty=/\\b(?:my heart|my life|my soul|among you|teach us|bless the|we will|one who serves|here am i)\\b/i.test(cleaned)?70:0;
-      const score=dy+(dx*0.25)+(100-candidate.confidence)*0.2-titleLike+lyricPenalty;
-      return {text:cleaned,score};
-    }).filter(Boolean).sort((a,b)=>a.score-b.score);
-    if(!found.some(song=>song.number===number)){
-      found.push({number,title:candidates.length?candidates[0].text:'',uncertain});
+      const lyricPenalty=/\b(?:my heart|my life|my soul|among you|teach us|bless the|we will|one who serves|here am i)\b/i.test(cleaned)?70:0;
+      const score=Math.abs(j-i)*20-titleLike+lyricPenalty;
+      candidates.push({text:cleaned,score});
     }
+    candidates.sort((a,b)=>a.score-b.score);
+    found.push({number,title:candidates.length?candidates[0].text:'',uncertain});
+  }
+  // If the plain transcript is unavailable, retain a conservative fallback
+  // using Tesseract's positioned lines.
+  if(!found.length && Array.isArray(data.lines)){
+    data.lines.forEach(line=>{
+      const raw=(line.text||'').trim().replace(/^[#№]\s*/,'');
+      let number=null,uncertain=false;
+      if(/^[0-9SIO]{3}$/i.test(raw)) number=raw.toUpperCase().replace(/S/g,'5').replace(/[IO]/g,'1');
+      else if(/^51$/.test(raw)){number='51?';uncertain=true;}
+      if(number&&!found.some(song=>song.number===number)) found.push({number,title:'',uncertain});
+    });
   }
   return found;
 }
