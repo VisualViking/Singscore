@@ -692,7 +692,7 @@ function songsFromOcr(data){
   // close enough: a bad title match must not erase a correctly read number.
   for(let i=0;i<lines.length;i++){
     const numberLine=lines[i];
-    const raw=numberLine.text.replace(/^[#№]\\s*/,'').replace(/^[|:;,.—\\-*]+|[|:;,.—\\-*]+$/g,'').trim();
+    const raw=numberLine.text.replace(/^[#№]\\s*/,'').replace(/^[|:;,.—*-]+|[|:;,.—*-]+$/g,'').trim();
     let number=null,uncertain=false;
     if(/^[0-9SIO]{3}$/i.test(raw)){
       number=raw.toUpperCase().replace(/S/g,'5').replace(/[IO]/g,'1');
