@@ -957,7 +957,7 @@ document.getElementById('closeScanner').onclick=async()=>{
  function parseToken(token){
   const m=token.match(/^([A-Ga-g])([#♯b♭n♮]?)(⅛|¼|½|¹|1\/8|1\/4|1\/2|1)?$/);
   if(!m) return null;
-  const letter=m[1].toUpperCase(),octave=m[1]===m[1].toLowerCase()?3:4;
+  const letter=m[1].toUpperCase(),octave=m[1]===m[1].toLowerCase()?4:5;
   let accidental=m[2]||'';
   if(accidental==='b') accidental='flat';
   if(accidental==='♭') accidental='flat';
@@ -994,6 +994,15 @@ document.getElementById('closeScanner').onclick=async()=>{
   if(key.flat.includes(note.letter))return -1;
   return 0;
  }
+ function drawNoteLedgerLines(x,y,top,bottom){
+  ctx.strokeStyle='#222';ctx.lineWidth=1.2;
+  for(let ly=bottom+19;ly<=y+0.5;ly+=19){
+   ctx.beginPath();ctx.moveTo(x-12,ly);ctx.lineTo(x+12,ly);ctx.stroke();
+  }
+  for(let ly=top-19;ly>=y-0.5;ly-=19){
+   ctx.beginPath();ctx.moveTo(x-12,ly);ctx.lineTo(x+12,ly);ctx.stroke();
+  }
+ }
  function draw(){
   layoutNotes();
   const left=92,measureW=210,barCount=state.barCount;
@@ -1021,6 +1030,7 @@ document.getElementById('closeScanner').onclick=async()=>{
   state.notes.forEach(note=>{
    const bar=note.bar,x=startX+bar*measureW+12+(note.beat/measureCapacity())*usable;
    const y=yForLetter(note.letter,note.octave);
+   drawNoteLedgerLines(x,y,top,bottom);
    const alter=accidentalFor(note,measureAccByBar[bar]||(measureAccByBar[bar]={}));
    const keyAlter=kd.sharp.includes(note.letter)?1:kd.flat.includes(note.letter)?-1:0;
    const showAcc=note.accidental ? (note.accidental==='natural'?keyAlter!==0:true) : false;
