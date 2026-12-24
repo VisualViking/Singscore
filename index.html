@@ -314,7 +314,7 @@ document.getElementById('octaveDown').onclick=()=>{
 };
 document.getElementById('octaveUp').onclick=()=>{
   staffOctaveShift=Math.min(MAX_STAFF_OCTAVE_SHIFT,staffOctaveShift+1);
-  updateOctaveControls();drawStaff();drawPhraseStaff();
+  updateOctaveControls();drawStaff();
 };
 document.getElementById('octaveReset').onclick=()=>{
   staffOctaveShift=0;updateOctaveControls();drawStaff();
