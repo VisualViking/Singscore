@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="theme-color" content="#111827">
-<title>SingScore — Version 0.27</title>
+<title>SingScore — Version 0.28</title>
 <style>
   :root { --bg:#f5f7fb; --card:#fff; --ink:#111827; --muted:#667085; --accent:#2563eb; --good:#15803d; --warn:#b45309; }
   *{box-sizing:border-box}
@@ -25,27 +25,8 @@
   .staff-controls .buttons{gap:8px}
   .staff-controls button{font-size:14px;padding:10px 12px}
   .staff-view-label{font-weight:700;color:var(--ink)}
-  .sequence-head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
-  .sequence-head button{font-size:14px;padding:9px 12px}
-  .sequence-list{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;min-height:42px}
-  .sequence-note{display:inline-flex;align-items:center;justify-content:center;min-width:48px;padding:9px 11px;border-radius:11px;background:#eff6ff;border:1px solid #bfdbfe;color:#1e40af;font-weight:800;font-size:17px}
-  .sequence-note:last-child{background:#dcfce7;border-color:#86efac;color:#166534}
-  .sequence-empty{color:var(--muted);font-size:15px;padding:8px 0}
-  .phrase-staff-scroll{width:100%;overflow-x:auto;overflow-y:hidden;border:1px solid #d9dee8;border-radius:12px;background:#fff;-webkit-overflow-scrolling:touch}
-  #phraseStaff{display:block;width:auto;max-width:none;height:210px;border:0;border-radius:0}
-  .phrase-staff-note{font-size:13px;color:var(--muted);margin:9px 0 0}
-  .scan-panel{display:none}
-  .scan-video{width:100%;max-height:55vh;object-fit:contain;background:#111;border-radius:12px}
-  .scan-preview{display:block;width:100%;max-height:55vh;object-fit:contain;background:#111;border-radius:12px}
-  .scan-results{display:grid;gap:9px;margin-top:12px}
-  .scan-result{padding:12px;border:1px solid #d9dee8;border-radius:12px;background:#f8fafc}
-  .scan-result strong{display:block;font-size:16px}
-  .scan-result small{display:block;margin-top:3px}
-  .scan-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
-  .scan-actions button{font-size:14px;padding:10px 12px}
-  .scan-status{font-weight:650;margin:10px 0;color:var(--muted)}
-  .scan-raw{white-space:pre-wrap;max-height:180px;overflow:auto;background:#f8fafc;padding:10px;border-radius:10px;font-size:12px;color:#475467}
-
+                                      .scan-status{font-weight:650;margin:10px 0;color:var(--muted)}
+  
   .score-builder .field{display:flex;flex-direction:column;gap:6px;margin:10px 0}
   .score-builder input,.score-builder select,.score-builder textarea{width:100%;font:inherit;font-size:16px;padding:11px;border:1px solid #cbd5e1;border-radius:10px;background:#fff;color:#111827}
   .score-builder textarea{min-height:74px;resize:vertical}
@@ -64,36 +45,8 @@
 <div class="wrap">
   <h1>🎤 SingScore</h1>
   <p class="sub">Version 0.27 — Score Builder</p>
-  <p class="sub">Create and save typed musical scores, or use the live pitch trainer and hymnal scanner.</p>
+  <p class="sub">Create and save musical scores, then practice with live pitch detection.</p>
 
-  <div class="card">
-    <b>Practice from your hymnal</b>
-    <p class="sub" style="margin-top:6px">Scan a page to identify its song titles and numbers.</p>
-    <button id="openScanner" type="button">📷 Scan Hymnal</button>
-    <div id="scanPanel" class="scan-panel" style="margin-top:14px">
-      <video id="scanVideo" class="scan-video" autoplay playsinline muted></video>
-      <canvas id="scanPreview" class="scan-preview" hidden></canvas>
-      <div id="scanStatus" class="scan-status">Start the camera, then point it at a hymnal page.</div>
-      <div class="scan-actions">
-        <button id="startCamera" type="button">Open camera</button>
-        <button id="capturePage" type="button" class="secondary" disabled>Capture page</button>
-        <button id="useCapturedImage" type="button" hidden>Use Image</button>
-        <button id="retakeCapture" type="button" class="secondary" hidden>Retake</button>
-        <button id="finishScan" type="button" class="secondary" disabled>Finish scanning</button>
-        <button id="closeScanner" type="button" class="secondary">Close</button>
-      </div>
-      <div id="scanResults" class="scan-results"></div>
-      <div class="scan-actions">
-        <button id="copyScanText" type="button" class="secondary">Copy recognized text</button>
-        <span id="copyScanStatus" class="scan-status" aria-live="polite"></span>
-      </div>
-      <details style="margin-top:12px">
-        <summary>Show recognized text (troubleshooting)</summary>
-        <pre id="scanRaw" class="scan-raw">No page scanned yet.</pre>
-      </details>
-      <canvas id="scanCanvas" hidden></canvas>
-    </div>
-  </div>
 
 
   <div class="card score-builder" id="scoreBuilder">
@@ -166,19 +119,7 @@
       <div id="note" class="big">—</div>
       <div id="detail" class="note">Sing a steady note after starting.</div>
     </div>
-    <div style="border-top:1px solid var(--line);margin-top:22px;padding-top:18px">
-      <div class="sequence-head">
-        <div><b>Captured phrase — music staff</b><br><small id="sequenceCount">0 notes recorded</small></div>
-        <div class="buttons">
-          <button id="clearSequence" class="secondary" type="button">Clear phrase</button>
-          <button id="phraseStaffReset" class="secondary" type="button">View beginning</button>
-        </div>
-      </div>
-      <div class="phrase-staff-scroll" id="phraseStaffScroll" style="margin-top:12px">
-        <canvas id="phraseStaff" width="640" height="210"></canvas>
-      </div>
-      <p class="phrase-staff-note">Notes are captured automatically while the microphone is on. Each sustained note is recorded once with an estimated duration. Brief gaps and detectable re-attacks can separate repeated notes of the same pitch. Note positions show pitch; spacing and duration labels show measured timing. This records detected notes, not an audio file.</p>
-    </div>
+
   </div>
 
   <div class="card">
@@ -203,47 +144,23 @@
   </div>
 </div>
 
-<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
 <script>
 const audio = {ctx:null, stream:null, source:null, analyser:null, raf:null};
 const startBtn=document.getElementById('start'), stopBtn=document.getElementById('stop');
 const statusEl=document.getElementById('status'), meter=document.getElementById('meter');
 const noteEl=document.getElementById('note'), detailEl=document.getElementById('detail');
 const hzEl=document.getElementById('hz'), scoreEl=document.getElementById('score'), centsEl=document.getElementById('cents'), signalEl=document.getElementById('signal');
-const sequenceCountEl=document.getElementById('sequenceCount');
 const conf=document.getElementById('confidence'), confVal=document.getElementById('confVal');
 conf.oninput=()=>confVal.textContent=conf.value;
 
 const canvas=document.getElementById('staff'), c=canvas.getContext('2d');
-const phraseCanvas=document.getElementById('phraseStaff'), pc=phraseCanvas.getContext('2d');
-const phraseStaffScroll=document.getElementById('phraseStaffScroll');
 let history=[], lastNote=null, active=false;
 let staffOctaveShift=0;
 const MAX_STAFF_OCTAVE_SHIFT=3;
 const pitchWindow=[];
-const rawHistory=[];
 const FILTER_WINDOW_MS=160;
-const MAX_RAW_HISTORY=1200;
 let displayedMidi=null, candidateNote=null, candidateSince=0, candidateCount=0;
-let lastValidAt=0, lastStaffPointAt=0;
-
-const noteSequence=[];
-let activeSequenceNote=null, pendingSequenceNote=null, pendingSequenceSince=0;
-let phraseRecording=false;
-const NOTE_CONFIRM_MS=220;
-const NOTE_GAP_MS=450;
-const NOTE_CHANGE_THRESHOLD=0.68;
-const MAX_SEQUENCE_NOTES=200;
-
-// A repeat is recognized from a moderate drop in RMS followed by a clear
-// rebound. The rebound must be substantially higher than the dip minimum.
-const ARTICULATION_DIP_RATIO=0.82;
-const ARTICULATION_RECOVERY_RATIO=0.88;
-const ARTICULATION_MIN_DIP_MS=30;
-const ARTICULATION_MAX_DIP_MS=520;
-const ARTICULATION_MIN_RECOVERY_RATIO=1.28;
-let articulationReference=0, articulationDipSince=0;
-let articulationDipConfirmed=false, articulationDipMinimum=Infinity;
+let lastStaffPointAt=0;
 
 const names=['C','C♯','D','D♯','E','F','F♯','G','G♯','A','A♯','B'];
 function midiToName(m){return names[((m%12)+12)%12] + (Math.floor(m/12)-1)}
@@ -335,115 +252,10 @@ function stabilizePitch(rawMidi, now){
   return displayedMidi;
 }
 
-function formatDuration(ms){
-  const seconds=Math.max(0,ms)/1000;
-  return seconds<10 ? seconds.toFixed(1)+'s' : Math.round(seconds)+'s';
-}
-
-function renderNoteSequence(){
-  sequenceCountEl.textContent=`${noteSequence.length} ${noteSequence.length===1?'note':'notes'} recorded`;
-  drawPhraseStaff();
-}
-
-function addSequenceNote(midi,startTime){
-  noteSequence.push({midi:Math.round(midi),start:startTime,end:null});
-  if(noteSequence.length>MAX_SEQUENCE_NOTES) noteSequence.shift();
-  renderNoteSequence();
-}
-
-function finishActiveSequenceNote(endTime){
-  if(activeSequenceNote!==null){
-    const event=noteSequence[noteSequence.length-1];
-    if(event && event.end===null) event.end=Math.max(event.start,endTime);
-  }
-  activeSequenceNote=null;
-  renderNoteSequence();
-}
-
-function resetArticulationState(){
-  articulationReference=0;
-  articulationDipSince=0;
-  articulationDipConfirmed=false;
-  articulationDipMinimum=Infinity;
-}
-
-function trackSequenceNote(midi,now){
-  const rounded=Math.round(midi);
-  if(activeSequenceNote===null){
-    if(pendingSequenceNote!==rounded){pendingSequenceNote=rounded;pendingSequenceSince=now;}
-    else if(now-pendingSequenceSince>=NOTE_CONFIRM_MS){
-      activeSequenceNote=rounded;
-      addSequenceNote(rounded,pendingSequenceSince);
-      pendingSequenceNote=null;
-    }
-    return;
-  }
-  if(Math.abs(midi-activeSequenceNote)<NOTE_CHANGE_THRESHOLD){
-    pendingSequenceNote=null;
-    return;
-  }
-  if(rounded===activeSequenceNote){pendingSequenceNote=null;return;}
-  if(pendingSequenceNote!==rounded){pendingSequenceNote=rounded;pendingSequenceSince=now;return;}
-  if(now-pendingSequenceSince>=NOTE_CONFIRM_MS){
-    finishActiveSequenceNote(pendingSequenceSince);
-    activeSequenceNote=rounded;
-    addSequenceNote(rounded,pendingSequenceSince);
-    pendingSequenceNote=null;
-    resetArticulationState();
-  }
-}
-
-function updateArticulation(rms,now,midi=null){
-  if(!phraseRecording || activeSequenceNote===null || !Number.isFinite(rms) || rms<=0) return;
-  if(articulationReference<=0){
-    articulationReference=rms;
-    return;
-  }
-
-  if(rms < articulationReference*ARTICULATION_DIP_RATIO){
-    if(!articulationDipSince) articulationDipSince=now;
-    articulationDipMinimum=Math.min(articulationDipMinimum,rms);
-    if(now-articulationDipSince>=ARTICULATION_MIN_DIP_MS)
-      articulationDipConfirmed=true;
-    return;
-  }
-
-  if(articulationDipSince){
-    const dipDuration=now-articulationDipSince;
-    const recoveredClearly =
-      rms >= articulationReference*ARTICULATION_RECOVERY_RATIO &&
-      articulationDipMinimum < Infinity &&
-      rms >= articulationDipMinimum*ARTICULATION_MIN_RECOVERY_RATIO;
-
-    if(articulationDipConfirmed && dipDuration<=ARTICULATION_MAX_DIP_MS &&
-       recoveredClearly && midi!==null &&
-       Math.round(midi)===activeSequenceNote){
-      const previousEnd=articulationDipSince;
-      finishActiveSequenceNote(previousEnd);
-      activeSequenceNote=Math.round(midi);
-      addSequenceNote(activeSequenceNote,now);
-      articulationReference=rms;
-      resetArticulationState();
-      return;
-    }
-    resetArticulationState();
-  }
-
-  if(rms>articulationReference*0.72)
-    articulationReference=Math.max(rms,articulationReference*0.995);
-}
-
-function endSequenceNote(endTime=performance.now()){
-  finishActiveSequenceNote(endTime);
-  pendingSequenceNote=null;
-  pendingSequenceSince=0;
-  resetArticulationState();
-}
 function resetStabilizer(){
   pitchWindow.length=0;
   displayedMidi=null;candidateNote=null;candidateSince=0;candidateCount=0;
-  lastValidAt=0;lastStaffPointAt=0;
-  endSequenceNote();
+  lastStaffPointAt=0;
 }
 
 function drawStaff(){
@@ -487,73 +299,6 @@ function drawStaff(){
   }
   c.fillStyle='#667085';c.font='18px system-ui';c.fillText('Green = nearest note • Blue = your pitch over time',35,385);
 }
-function drawPhraseStaff(){
-  const events=noteSequence;
-  const left=92, top=66, gap=22, bottom=top+4*gap;
-  const noteSpacing=events.map((event,index)=>{
-    const duration=event.end===null ? 0.8 : Math.max(0,(event.end-event.start)/1000);
-    return Math.max(68,Math.min(140,48+duration*30));
-  });
-  let totalWidth=events.length ? left+45+noteSpacing.reduce((a,b)=>a+b,0) : 640;
-  totalWidth=Math.max(640,totalWidth);
-  phraseCanvas.width=totalWidth;
-  phraseCanvas.height=210;
-  phraseCanvas.style.width=totalWidth+'px';
-  pc.clearRect(0,0,totalWidth,210);
-  pc.fillStyle='#fff';pc.fillRect(0,0,totalWidth,210);
-  pc.strokeStyle='#222';pc.lineWidth=2;
-  for(let i=0;i<5;i++){
-    const y=top+i*gap;pc.beginPath();pc.moveTo(24,y);pc.lineTo(totalWidth-20,y);pc.stroke();
-  }
-  pc.fillStyle='#222';pc.font='66px serif';pc.fillText('𝄞',27,top+3.7*gap);
-  const letterStep=[0,0,1,1,2,3,3,4,4,5,5,6];
-  function staffStep(m){
-    const octave=Math.floor(m/12)-1, pcNum=((m%12)+12)%12;
-    return octave*7+letterStep[pcNum];
-  }
-  const e4Step=4*7+2;
-  function yForMidi(m){return bottom-(staffStep(Math.round(m))-e4Step)*(gap/2);}
-  if(!events.length){
-    pc.fillStyle='#667085';pc.font='16px system-ui';
-    pc.fillText('Your captured melody will appear here.',145,160);
-    return;
-  }
-  let x=left;
-  events.forEach((event,index)=>{
-    const shownMidi=event.midi+(staffOctaveShift*12);
-    const y=yForMidi(shownMidi), step=staffStep(shownMidi);
-    const pcNum=((shownMidi%12)+12)%12;
-    // Ledger lines above and below the five-line staff.
-    pc.strokeStyle='#777';pc.lineWidth=1.5;
-    for(let st=e4Step-2;st>=step;st-=2){
-      const yy=bottom-(st-e4Step)*(gap/2);
-      pc.beginPath();pc.moveTo(x-14,yy);pc.lineTo(x+14,yy);pc.stroke();
-    }
-    const f5Step=5*7+3;
-    for(let st=f5Step+2;st<=step;st+=2){
-      const yy=bottom-(st-e4Step)*(gap/2);
-      pc.beginPath();pc.moveTo(x-14,yy);pc.lineTo(x+14,yy);pc.stroke();
-    }
-    if([1,3,6,8,10].includes(pcNum)){
-      pc.fillStyle='#222';pc.font='23px serif';pc.fillText('♯',x-29,y+7);
-    }
-    // Stemless noteheads avoid implying a rhythmic value before timing is quantized.
-    pc.save();pc.translate(x,y);pc.rotate(-0.22);
-    pc.fillStyle='#111827';pc.beginPath();pc.ellipse(0,0,11,7,0,0,Math.PI*2);pc.fill();pc.restore();
-    const duration=event.end===null ? Math.max(0,(performance.now()-event.start)/1000) : Math.max(0,(event.end-event.start)/1000);
-    pc.fillStyle='#344054';pc.font='12px system-ui';pc.textAlign='center';
-    pc.fillText(duration.toFixed(1)+'s',x,178);
-    pc.fillStyle='#667085';pc.font='11px system-ui';
-    pc.fillText(String(index+1),x,194);
-    pc.textAlign='left';
-    x+=noteSpacing[index];
-  });
-  pc.fillStyle='#667085';pc.font='12px system-ui';
-  pc.fillText('Duration',24,178);
-}
-
-document.getElementById('phraseStaffReset').onclick=()=>{phraseStaffScroll.scrollTo({left:0,behavior:'smooth'});};
-
 function updateOctaveControls(){
   const label=staffOctaveShift===0
     ? 'Staff view: actual pitch'
@@ -565,41 +310,29 @@ function updateOctaveControls(){
 }
 document.getElementById('octaveDown').onclick=()=>{
   staffOctaveShift=Math.max(-MAX_STAFF_OCTAVE_SHIFT,staffOctaveShift-1);
-  updateOctaveControls();drawStaff();drawPhraseStaff();
+  updateOctaveControls();drawStaff();
 };
 document.getElementById('octaveUp').onclick=()=>{
   staffOctaveShift=Math.min(MAX_STAFF_OCTAVE_SHIFT,staffOctaveShift+1);
   updateOctaveControls();drawStaff();drawPhraseStaff();
 };
 document.getElementById('octaveReset').onclick=()=>{
-  staffOctaveShift=0;updateOctaveControls();drawStaff();drawPhraseStaff();
+  staffOctaveShift=0;updateOctaveControls();drawStaff();
 };
 updateOctaveControls();
 drawStaff();
-renderNoteSequence();
-drawPhraseStaff();
 
 function update(p){
   const now=performance.now();
   if(!p.freq || p.conf < Number(conf.value)){
-    updateArticulation(p.rms,now,null);
     meter.style.width='0%';
-    if(lastValidAt && now-lastValidAt>FILTER_WINDOW_MS){pitchWindow.length=0;candidateNote=null;candidateCount=0;}
-    if(lastValidAt && now-lastValidAt>NOTE_GAP_MS) endSequenceNote(lastValidAt);
+    if(lastStaffPointAt && now-lastStaffPointAt>FILTER_WINDOW_MS){pitchWindow.length=0;candidateNote=null;candidateCount=0;}
     return;
   }
-  lastValidAt=now;
   const rawInfo=pitchInfo(p.freq);
-  rawHistory.push({t:now,m:rawInfo.m,freq:p.freq,cents:rawInfo.cents,conf:p.conf});
-  if(rawHistory.length>MAX_RAW_HISTORY)rawHistory.shift();
   const stableMidi=stabilizePitch(rawInfo.m,now);
   const info=pitchInfo(midiToFreq(stableMidi));
   lastNote=info.nearest;
-  if(phraseRecording){
-    trackSequenceNote(stableMidi,now);
-    updateArticulation(p.rms,now,stableMidi);
-  }
-  if(phraseRecording && now-lastStaffPointAt>=250) drawPhraseStaff();
   if(now-lastStaffPointAt>=50){
     history.push({m:stableMidi});
     if(history.length>160)history.shift();
@@ -628,7 +361,6 @@ async function start(){
     audio.source.connect(audio.analyser);
     active=true;startBtn.disabled=true;stopBtn.disabled=false;
     statusEl.textContent='Listening… sing a steady note.';
-    startPhrase();
     const buf=new Float32Array(audio.analyser.fftSize);
     function loop(){
       if(!active)return;
@@ -643,304 +375,19 @@ async function start(){
   }
 }
 function stop(){
-  if(phraseRecording) finishPhrase();
   active=false;if(audio.raf)cancelAnimationFrame(audio.raf);
-  endSequenceNote(performance.now());
   if(audio.stream)audio.stream.getTracks().forEach(t=>t.stop());
   if(audio.ctx)audio.ctx.close();
   audio.stream=null;audio.ctx=null;audio.source=null;audio.analyser=null;audio.raf=null;
   startBtn.disabled=false;stopBtn.disabled=true;statusEl.textContent='Microphone is off.';
 }
-function startPhrase(){
-  if(!active || phraseRecording) return;
-  noteSequence.length=0;
-  activeSequenceNote=null;pendingSequenceNote=null;pendingSequenceSince=0;
-  lastValidAt=0;
-  resetArticulationState();
-  phraseRecording=true;
-  renderNoteSequence();
-}
-function finishPhrase(){
-  if(!phraseRecording) return;
-  endSequenceNote(performance.now());
-  phraseRecording=false;
-}
 startBtn.onclick=start;stopBtn.onclick=stop;
 document.getElementById('clear').onclick=()=>{
-  history=[];rawHistory.length=0;endSequenceNote(performance.now());resetStabilizer();lastNote=null;
+  history=[];resetStabilizer();lastNote=null;
   noteEl.textContent='—';detailEl.textContent='Sing a steady note after starting.';
   hzEl.textContent='—';scoreEl.textContent='—';centsEl.textContent='—';signalEl.textContent='—';
   drawStaff();
 };
-document.getElementById('clearSequence').onclick=()=>{
-  noteSequence.length=0;activeSequenceNote=null;pendingSequenceNote=null;pendingSequenceSince=0;
-  resetArticulationState();renderNoteSequence();
-};
-
-
- // --- Hymnal scanner prototype: OCR song numbers and titles only ---
-const scanPanel=document.getElementById('scanPanel');
-const scanVideo=document.getElementById('scanVideo');
-const scanCanvas=document.getElementById('scanCanvas');
-const scanCtx=scanCanvas.getContext('2d');
-const scanPreview=document.getElementById('scanPreview');
-const previewCtx=scanPreview.getContext('2d');
-const useCapturedImage=document.getElementById('useCapturedImage');
-const retakeCapture=document.getElementById('retakeCapture');
-let capturedImageReady=false, captureCountdown=false;
-const scanStatus=document.getElementById('scanStatus');
-const scanResults=document.getElementById('scanResults');
-const scanRaw=document.getElementById('scanRaw');
-let scanStream=null, ocrWorker=null, scanBusy=false;
-const detectedSongs=[];
-document.getElementById('openScanner').onclick=()=>{
-  scanPanel.style.display='block';
-  scanStatus.textContent='Open the camera to begin. You can scan multiple pages.';
-  scanPanel.scrollIntoView({behavior:'smooth',block:'nearest'});
-};
-async function stopScanCamera(){
-  if(scanStream) scanStream.getTracks().forEach(track=>track.stop());
-  scanStream=null;scanVideo.srcObject=null;
-  document.getElementById('capturePage').disabled=true;
-  document.getElementById('startCamera').disabled=false;
-}
-document.getElementById('startCamera').onclick=async()=>{
-  try{
-    if(!navigator.mediaDevices?.getUserMedia) throw new Error('Camera access is unavailable in this browser.');
-    scanStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080},focusMode:{ideal:'continuous'}},audio:false});
-    scanVideo.srcObject=scanStream;
-    await scanVideo.play();
-    document.getElementById('capturePage').disabled=false;
-    document.getElementById('startCamera').disabled=true;
-    document.getElementById('finishScan').disabled=false;
-    scanVideo.style.display='block';
-    scanPreview.hidden=true;
-    scanStatus.textContent='Camera ready. Scan one page at a time. Fill the frame, keep the page flat, and use bright even lighting.';
-  }catch(err){
-    scanStatus.textContent='Could not open camera: '+err.message+' Check permission and use the HTTPS app address.';
-  }
-};
-function cleanSongTitle(text){
-  return text.replace(/^[|:;,.—\-*]+|[|:;,.—\-*]+$/g,'')
-    .replace(/\s+/g,' ')
-    .trim();
-}
-function songsFromOcr(data){
-  const rawLines=(data.text||'').split(/\r?\n/).map(text=>text.trim()).filter(Boolean);
-  const lines=rawLines.map((text,index)=>({text,index}));
-  const found=[];
-  const candidatesFor=(i)=>{
-    const candidates=[];
-    for(let j=Math.max(0,i-7);j<=Math.min(lines.length-1,i+7);j++){
-      if(j===i) continue;
-      const cleaned=cleanSongTitle(lines[j].text);
-      const words=cleaned.split(/\s+/).filter(Boolean);
-      const letters=cleaned.replace(/[^A-Za-z]/g,'');
-      if(letters.length<5||cleaned.length>85||words.length<2||words.length>10) continue;
-      if(/\b(?:refrain|verse|cantor|descant|alto|tenor|bass|soprano|stanza|repeat|chorus)\b/i.test(cleaned)) continue;
-      const upper=(letters.match(/[A-Z]/g)||[]).length/letters.length;
-      const titleLike=upper>0.48?35:upper>0.30?15:0;
-      const lyricPenalty=/\b(?:my heart|my life|my soul|among you|teach us|bless the|we will|one who serves|here am i)\b/i.test(cleaned)?70:0;
-      const score=Math.abs(j-i)*20-titleLike+lyricPenalty;
-      candidates.push({text:cleaned,score});
-    }
-    return candidates.sort((a,b)=>a.score-b.score);
-  };
-  // First collect numbers that OCR read as complete entries.
-  const numberRows=[];
-  for(let i=0;i<lines.length;i++){
-    const raw=lines[i].text.replace(/^[#№]\s*/,'').replace(/^[|:;,.—*-]+|[|:;,.—*-]+$/g,'').trim();
-    let number=null,uncertain=false,source='OCR';
-    if(/^[0-9SIO]{3}$/i.test(raw)){
-      number=raw.toUpperCase().replace(/S/g,'5').replace(/[IO]/g,'1');
-    }else if(/^51$/.test(raw)){
-      number='51?';uncertain=true;source='partial OCR';
-    }
-    if(number&&!numberRows.some(row=>row.number===number)) numberRows.push({number,uncertain,source,index:i});
-  }
-  // In this hymnal, when 515 is clearly present and OCR reads isolated 13/14
-  // near title-like text, the missing leading 5 is a strong sequential clue.
-  const has515=numberRows.some(row=>row.number==='515');
-  if(has515){
-    for(let i=0;i<lines.length;i++){
-      const raw=lines[i].text.replace(/^[#№]\s*/,'').trim();
-      if(!/^(13|14)$/.test(raw)) continue;
-      if(numberRows.some(row=>row.number===(raw==='13'?'513':'514'))) continue;
-      const nearby=candidatesFor(i);
-      if(!nearby.length) continue;
-      numberRows.push({number:raw==='13'?'513':'514',uncertain:true,source:'inferred from sequence',index:i,title:nearby[0].text});
-    }
-  }
-  numberRows.sort((a,b)=>a.index-b.index);
-  for(const row of numberRows){
-    const nearby=row.title?[]:candidatesFor(row.index);
-    found.push({
-      number:row.number,
-      title:row.title||(nearby.length?nearby[0].text:''),
-      uncertain:row.uncertain,
-      source:row.source
-    });
-  }
-  return found;
-}
-function renderScanResults(){
-  scanResults.replaceChildren();
-  if(!detectedSongs.length){
-    const empty=document.createElement('div');empty.className='scan-result';
-    const strong=document.createElement('strong');strong.textContent='No possible hymn numbers found';
-    const small=document.createElement('small');small.textContent='Try another capture with the hymn number clearly in frame.';
-    empty.append(strong,small);scanResults.appendChild(empty);return;
-  }
-  detectedSongs.forEach(song=>{
-    const item=document.createElement('div');item.className='scan-result';
-    const heading=document.createElement('strong');
-    heading.textContent=(song.uncertain?'Possible number: ':'Hymn ')+song.number;
-    const numberEdit=document.createElement('input');
-    numberEdit.type='text';numberEdit.inputMode='numeric';numberEdit.value=song.number;
-    numberEdit.setAttribute('aria-label','Hymn number');
-    numberEdit.style.cssText='width:100%;margin-top:8px;padding:9px;border:1px solid #cbd5e1;border-radius:9px;font:inherit;font-size:16px;color:#111827;background:white';
-    numberEdit.addEventListener('input',()=>{song.number=numberEdit.value;song.uncertain=false;heading.textContent='Hymn '+song.number;});
-    const titleEdit=document.createElement('input');
-    titleEdit.type='text';titleEdit.value=song.title;titleEdit.setAttribute('aria-label','Recognized nearby text');
-    titleEdit.style.cssText='width:100%;margin-top:8px;padding:9px;border:1px solid #cbd5e1;border-radius:9px;font:inherit;font-size:16px;color:#111827;background:white';
-    titleEdit.addEventListener('input',()=>{song.title=titleEdit.value;});
-    const note=document.createElement('small');
-    note.textContent='Nearby recognized text (approximate). Correct the number if OCR missed a digit.';
-    item.append(heading,numberEdit,titleEdit,note);scanResults.appendChild(item);
-  });
-}
-function showLiveCamera(){
-  capturedImageReady=false;
-  scanPreview.hidden=true;
-  scanVideo.style.display='block';
-  useCapturedImage.hidden=true;
-  retakeCapture.hidden=true;
-  document.getElementById('capturePage').hidden=false;
-  document.getElementById('capturePage').disabled=!scanStream;
-}
-document.getElementById('capturePage').onclick=async()=>{
-  if(scanBusy || captureCountdown || !scanStream || !scanVideo.videoWidth) return;
-  captureCountdown=true;
-  const captureButton=document.getElementById('capturePage');
-  captureButton.disabled=true;
-  try{
-    // Allow autofocus and hand position to settle before freezing a single frame.
-    for(let seconds=2;seconds>0;seconds--){
-      scanStatus.textContent='Hold the page steady — capturing in '+seconds+'…';
-      await new Promise(resolve=>setTimeout(resolve,1000));
-    }
-    if(!scanStream || !scanVideo.videoWidth) throw new Error('Camera stopped before the picture was captured.');
-    const scale=2;
-    scanPreview.width=scanVideo.videoWidth*scale;
-    scanPreview.height=scanVideo.videoHeight*scale;
-    previewCtx.drawImage(scanVideo,0,0,scanPreview.width,scanPreview.height);
-    capturedImageReady=true;
-    scanVideo.style.display='none';
-    scanPreview.hidden=false;
-    captureButton.hidden=true;
-    useCapturedImage.hidden=false;
-    retakeCapture.hidden=false;
-    scanStatus.textContent='Image captured. Check that the page is sharp and readable, then choose Use Image or Retake.';
-  }catch(err){
-    scanStatus.textContent='Capture failed: '+err.message;
-    captureButton.disabled=!scanStream;
-  }finally{
-    captureCountdown=false;
-  }
-};
-retakeCapture.onclick=()=>{
-  if(scanBusy) return;
-  showLiveCamera();
-  scanStatus.textContent='Live camera restored. Adjust the page and capture again when ready.';
-};
-useCapturedImage.onclick=async()=>{
-  if(scanBusy || !capturedImageReady) return;
-  scanBusy=true;
-  useCapturedImage.disabled=true;
-  retakeCapture.disabled=true;
-  try{
-    // Process the frozen preview, not a changing live camera frame.
-    scanCanvas.width=scanPreview.width;
-    scanCanvas.height=scanPreview.height;
-    scanCtx.drawImage(scanPreview,0,0);
-    const pixels=scanCtx.getImageData(0,0,scanCanvas.width,scanCanvas.height);
-    const d=pixels.data;
-    for(let i=0;i<d.length;i+=4){
-      const gray=(d[i]*0.299+d[i+1]*0.587+d[i+2]*0.114);
-      const enhanced=Math.max(0,Math.min(255,(gray-128)*1.65+128));
-      d[i]=d[i+1]=d[i+2]=enhanced;
-    }
-    scanCtx.putImageData(pixels,0,0);
-    scanStatus.textContent='Recognizing the frozen page. The image is processed in this browser and is not saved by SingScore.';
-    if(!ocrWorker){
-      if(!window.Tesseract) throw new Error('Text recognition library did not load. Check your internet connection and reload the app.');
-      ocrWorker=await Tesseract.createWorker('eng');
-      await ocrWorker.setParameters({tessedit_pageseg_mode:'11',preserve_interword_spaces:'1'});
-    }
-    const result=await ocrWorker.recognize(scanCanvas);
-    scanRaw.textContent=result.data.text||'No text recognized.';
-    const found=songsFromOcr(result.data);
-    found.forEach(song=>{
-      const existing=detectedSongs.find(x=>x.number===song.number);
-      if(existing){if(song.title.length>existing.title.length) existing.title=song.title;}
-      else detectedSongs.push(song);
-    });
-    renderScanResults();
-    useCapturedImage.hidden=true;
-    scanStatus.textContent=found.length
-      ? 'Page scanned. Found '+found.length+' possible song entries. Retake to scan again, or finish.'
-      : 'Page scanned, but no clear song-number/title pairs were found. You can retake the picture or inspect the recognized text.';
-  }catch(err){
-    scanStatus.textContent='Scanning failed: '+err.message+' You can retake the picture and try again.';
-    useCapturedImage.hidden=false;
-  }finally{
-    scanBusy=false;
-    useCapturedImage.disabled=false;
-    retakeCapture.disabled=false;
-  }
-};
-document.getElementById('finishScan').onclick=async()=>{
-  await stopScanCamera();
-  scanVideo.style.display='block';
-  scanPreview.hidden=true;
-  useCapturedImage.hidden=true;
-  retakeCapture.hidden=true;
-  document.getElementById('capturePage').hidden=false;
-  scanStatus.textContent=detectedSongs.length
-    ? 'Scanning finished. Review the song list; OCR results may need correction.'
-    : 'No songs identified. Try scanning again with better framing and lighting.';
-};
-document.getElementById('copyScanText').onclick=async()=>{
-  const text=scanRaw.textContent||'';
-  const status=document.getElementById('copyScanStatus');
-  if(!text || text==='No page scanned yet.'){
-    status.textContent='Scan a page first.';
-    return;
-  }
-  try{
-    if(navigator.clipboard && window.isSecureContext){
-      await navigator.clipboard.writeText(text);
-    }else{
-      const temp=document.createElement('textarea');
-      temp.value=text;temp.setAttribute('readonly','');
-      temp.style.position='fixed';temp.style.opacity='0';
-      document.body.appendChild(temp);temp.select();
-      const copied=document.execCommand('copy');
-      temp.remove();
-      if(!copied) throw new Error('Copy is not supported by this browser.');
-    }
-    status.textContent='Recognized text copied. You can paste it into this chat.';
-  }catch(err){
-    status.textContent='Could not copy automatically. Open “Show recognized text”, select the text, and use Copy.';
-  }
-};
-document.getElementById('closeScanner').onclick=async()=>{
-  await stopScanCamera();
-  showLiveCamera();
-  scanPanel.style.display='none';
-};
-
-
 // --- Manual score builder prototype ---
 (()=>{
  const $=id=>document.getElementById(id);
