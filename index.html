@@ -45,6 +45,19 @@
   .scan-actions button{font-size:14px;padding:10px 12px}
   .scan-status{font-weight:650;margin:10px 0;color:var(--muted)}
   .scan-raw{white-space:pre-wrap;max-height:180px;overflow:auto;background:#f8fafc;padding:10px;border-radius:10px;font-size:12px;color:#475467}
+
+  .score-builder .field{display:flex;flex-direction:column;gap:6px;margin:10px 0}
+  .score-builder input,.score-builder select,.score-builder textarea{width:100%;font:inherit;font-size:16px;padding:11px;border:1px solid #cbd5e1;border-radius:10px;background:#fff;color:#111827}
+  .score-builder textarea{min-height:74px;resize:vertical}
+  .score-builder .score-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .score-builder .score-scroll{overflow-x:auto;border:1px solid #d9dee8;border-radius:12px;background:white}
+  #editableScore{display:block;height:250px;width:auto;max-width:none;border:0;border-radius:0}
+  .score-builder .help{font-size:13px;color:#667085;line-height:1.45}
+  .score-builder .score-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+  .score-builder .score-actions button{font-size:14px;padding:10px 12px}
+  .score-builder .score-status{font-size:13px;color:#475467;margin-top:8px;min-height:18px}
+  @media(max-width:420px){.score-builder .score-grid{grid-template-columns:1fr 1fr}}
+
 </style>
 </head>
 <body>
@@ -80,6 +93,50 @@
       </details>
       <canvas id="scanCanvas" hidden></canvas>
     </div>
+  </div>
+
+
+  <div class="card score-builder" id="scoreBuilder">
+    <h2 style="font-size:20px;margin:0 0 8px">Score Builder</h2>
+    <div class="field">
+      <label for="scoreTitle">Song title</label>
+      <input id="scoreTitle" type="text" placeholder="Enter a song title" value="My song">
+    </div>
+    <div class="score-grid">
+      <div class="field">
+        <label for="scoreKey">Key</label>
+        <select id="scoreKey">
+          <option value="C">C major / A minor</option><option value="G">G major / E minor</option><option value="D">D major / B minor</option><option value="A">A major / F♯ minor</option><option value="E">E major / C♯ minor</option><option value="B">B major / G♯ minor</option><option value="F#">F♯ major / D♯ minor</option><option value="C#">C♯ major / A♯ minor</option>
+          <option value="F">F major / D minor</option><option value="Bb">B♭ major / G minor</option><option value="Eb">E♭ major / C minor</option><option value="Ab">A♭ major / F minor</option><option value="Db">D♭ major / B♭ minor</option><option value="Gb">G♭ major / E♭ minor</option><option value="Cb">C♭ major / A♭ minor</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="scoreTime">Time</label>
+        <select id="scoreTime"><option value="2/4">2/4</option><option value="3/4">3/4</option><option value="4/4" selected>4/4</option><option value="6/8">6/8</option><option value="3/8">3/8</option><option value="2/2">2/2</option></select>
+      </div>
+    </div>
+    <div class="field">
+      <label for="scoreNotes">Notes</label>
+      <textarea id="scoreNotes" placeholder="E¼ F#½ d½ D¹&#10;Enter notes, then press Enter to append them."></textarea>
+      <div class="help">Use A–G for the upper octave and a–g for the lower octave. Add # for sharp, b or ♭ for flat, and n or ♮ for natural. Durations: ⅛, ¼, ½, ¹ (whole). Example: E¼ F#½ d½ D¹. Press Enter to append; Shift+Enter makes a new line.</div>
+    </div>
+    <div class="score-actions">
+      <button id="appendScoreNotes" type="button">Add notes</button>
+      <button id="clearEditableScore" class="secondary" type="button">Clear score</button>
+    </div>
+    <div class="score-status" id="scoreEntryStatus" aria-live="polite">Choose a key and time, then enter notes.</div>
+    <div style="margin-top:14px"><b>Score</b></div>
+    <div class="score-scroll" style="margin-top:8px"><canvas id="editableScore" width="900" height="250"></canvas></div>
+    <div class="score-actions">
+      <button id="saveEditableScore" type="button">Save score</button>
+      <button id="loadEditableScore" class="secondary" type="button">Load selected</button>
+      <button id="deleteEditableScore" class="secondary" type="button">Delete selected</button>
+    </div>
+    <div class="field">
+      <label for="savedScoreList">Saved scores on this device</label>
+      <select id="savedScoreList"><option value="">No saved scores yet</option></select>
+    </div>
+    <div class="help">Saved scores stay in this browser on this device. Export/import between devices can be added later.</div>
   </div>
 
   <div class="card">
@@ -882,6 +939,148 @@ document.getElementById('closeScanner').onclick=async()=>{
   showLiveCamera();
   scanPanel.style.display='none';
 };
+
+
+// --- Manual score builder prototype ---
+(()=>{
+ const $=id=>document.getElementById(id);
+ const canvas=$('editableScore'),ctx=canvas.getContext('2d');
+ const state={notes:[],bars:[],key:'C',time:'4/4'};
+ const keyDefs={
+  C:{sharp:[],flat:[]},G:{sharp:['F'],flat:[]},D:{sharp:['F','C'],flat:[]},A:{sharp:['F','C','G'],flat:[]},E:{sharp:['F','C','G','D'],flat:[]},B:{sharp:['F','C','G','D','A'],flat:[]},'F#':{sharp:['F','C','G','D','A','E'],flat:[]},'C#':{sharp:['F','C','G','D','A','E','B'],flat:[]},
+  F:{sharp:[],flat:['B']},Bb:{sharp:[],flat:['B','E']},Eb:{sharp:[],flat:['B','E','A']},Ab:{sharp:[],flat:['B','E','A','D']},Db:{sharp:[],flat:['B','E','A','D','G']},Gb:{sharp:[],flat:['B','E','A','D','G','C']},Cb:{sharp:[],flat:['B','E','A','D','G','C','F']}
+ };
+ const letterIndex={C:0,D:1,E:2,F:3,G:4,A:5,B:6};
+ const semitone={C:0,D:2,E:4,F:5,G:7,A:9,B:11};
+ const durationMap={'⅛':0.5,'1/8':0.5,'¼':1,'1/4':1,'½':2,'1/2':2,'¹':4,'1':4};
+ const durationGlyph={0.5:'♪',1:'♩',2:'𝅗𝅥',4:'𝅝'};
+ function parseToken(token){
+  const m=token.match(/^([A-Ga-g])([#♯b♭n♮]?)(⅛|¼|½|¹|1\/8|1\/4|1\/2|1)?$/);
+  if(!m) return null;
+  const letter=m[1].toUpperCase(),octave=m[1]===m[1].toLowerCase()?3:4;
+  let accidental=m[2]||'';
+  if(accidental==='b') accidental='flat';
+  if(accidental==='♭') accidental='flat';
+  if(accidental==='#'||accidental==='♯') accidental='sharp';
+  if(accidental==='n'||accidental==='♮') accidental='natural';
+  return {letter,octave,accidental,duration:durationMap[m[3]||'¼'],source:token};
+ }
+ function parseInput(raw){
+  const tokens=raw.trim().split(/\s+/).filter(Boolean),parsed=[],bad=[];
+  tokens.forEach(t=>{const n=parseToken(t);if(n)parsed.push(n);else bad.push(t);});
+  return {parsed,bad};
+ }
+ function measureCapacity(){
+  const [n,d]=state.time.split('/').map(Number);
+  return n*(4/d);
+ }
+ function layoutNotes(){
+  const cap=measureCapacity();let used=0,bar=0;
+  state.notes.forEach((note,i)=>{
+   if(used>0 && used+note.duration>cap+0.0001){bar++;used=0;}
+   note.bar=bar;note.beat=used;used+=note.duration;
+   if(used>=cap-0.0001){bar++;used=0;}
+  });
+  state.barCount=Math.max(1,bar+(used>0?1:0));
+ }
+ function accidentalFor(note,measureAcc){
+  const key=keyDefs[state.key],id=note.letter+note.octave;
+  if(note.accidental){
+   const value=note.accidental==='sharp'?1:note.accidental==='flat'?-1:0;
+   measureAcc[id]=value;return value;
+  }
+  if(Object.prototype.hasOwnProperty.call(measureAcc,id)) return measureAcc[id];
+  if(key.sharp.includes(note.letter))return 1;
+  if(key.flat.includes(note.letter))return -1;
+  return 0;
+ }
+ function draw(){
+  layoutNotes();
+  const left=92,measureW=210,barCount=state.barCount;
+  canvas.width=Math.max(700,left+barCount*measureW+35);canvas.height=250;
+  ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);
+  const top=76,gap=19,bottom=top+4*gap;
+  ctx.strokeStyle='#222';ctx.lineWidth=1.5;
+  for(let i=0;i<5;i++){ctx.beginPath();ctx.moveTo(24,top+i*gap);ctx.lineTo(canvas.width-22,top+i*gap);ctx.stroke();}
+  ctx.fillStyle='#111';ctx.font='62px serif';ctx.fillText('𝄞',25,bottom+13);
+  // Key signature in conventional order, using proper glyphs.
+  const kd=keyDefs[state.key],orderSharp=['F','C','G','D','A','E','B'],orderFlat=['B','E','A','D','G','C','F'];
+  const sig=kd.sharp.length?orderSharp.filter(x=>kd.sharp.includes(x)).map(x=>[x,'sharp']):orderFlat.filter(x=>kd.flat.includes(x)).map(x=>[x,'flat']);
+  const yForLetter=(letter,oct)=>bottom-((oct-4)*7+letterIndex[letter]-2)*(gap/2);
+  let sx=76;
+  sig.forEach(([letter,kind])=>{ctx.font='22px serif';ctx.fillStyle='#111';ctx.fillText(kind==='sharp'?'♯':'♭',sx,yForLetter(letter,5)+7);sx+=14;});
+  ctx.font='16px system-ui';ctx.fillText(state.time,sx+8,top+30);
+  const startX=Math.max(150,sx+48),usable=measureW-28;
+  // Measure boundaries and notes.
+  for(let b=0;b<=barCount;b++){
+   const x=startX+b*measureW;
+   ctx.strokeStyle='#222';ctx.lineWidth=b===barCount?1.5:1;
+   ctx.beginPath();ctx.moveTo(x,top);ctx.lineTo(x,bottom);ctx.stroke();
+  }
+  const measureAccByBar={};
+  state.notes.forEach(note=>{
+   const bar=note.bar,x=startX+bar*measureW+12+(note.beat/measureCapacity())*usable;
+   const y=yForLetter(note.letter,note.octave);
+   const alter=accidentalFor(note,measureAccByBar[bar]||(measureAccByBar[bar]={}));
+   const keyAlter=kd.sharp.includes(note.letter)?1:kd.flat.includes(note.letter)?-1:0;
+   const showAcc=note.accidental ? (note.accidental==='natural'?keyAlter!==0:true) : false;
+   if(showAcc){ctx.font='20px serif';ctx.fillStyle='#111';ctx.fillText(note.accidental==='sharp'?'♯':note.accidental==='flat'?'♭':'♮',x-18,y+6);}
+   ctx.save();ctx.translate(x,y);ctx.rotate(-0.22);
+   ctx.fillStyle='#111';ctx.strokeStyle='#111';ctx.lineWidth=1.5;
+   ctx.beginPath();ctx.ellipse(0,0,7.5,5.2,0,0,Math.PI*2);
+   if(note.duration>=2)ctx.stroke();else ctx.fill();
+   ctx.restore();
+   if(note.duration<4){
+    ctx.beginPath();ctx.lineWidth=1.4;ctx.moveTo(x+6,y);ctx.lineTo(x+6,y-34);ctx.stroke();
+    if(note.duration===0.5){ctx.beginPath();ctx.moveTo(x+6,y-34);ctx.quadraticCurveTo(x+22,y-27,x+8,y-18);ctx.stroke();}
+   }
+  });
+  if(!state.notes.length){ctx.fillStyle='#667085';ctx.font='15px system-ui';ctx.fillText('Your entered melody will appear here.',startX+12,190);}
+ }
+ function updateSavedList(selected=''){
+  const list=$('savedScoreList'),scores=JSON.parse(localStorage.getItem('singscore_saved_scores')||'{}');
+  list.replaceChildren();
+  const ids=Object.keys(scores);
+  if(!ids.length){const o=document.createElement('option');o.value='';o.textContent='No saved scores yet';list.append(o);return;}
+  ids.sort((a,b)=>(scores[b].updated||0)-(scores[a].updated||0)).forEach(id=>{const o=document.createElement('option');o.value=id;o.textContent=scores[id].title||'Untitled score';list.append(o);});
+  if(selected&&scores[selected])list.value=selected;
+ }
+ function setStatus(msg){$('scoreEntryStatus').textContent=msg;}
+ function appendNotes(){
+  const raw=$('scoreNotes').value.trim();if(!raw){setStatus('Enter one or more notes first.');return;}
+  const {parsed,bad}=parseInput(raw);
+  if(!parsed.length){setStatus('No valid notes found. Check the notation examples below the field.');return;}
+  state.notes.push(...parsed);state.key=$('scoreKey').value;state.time=$('scoreTime').value;
+  draw();$('scoreNotes').value='';
+  setStatus('Added '+parsed.length+' note(s) to the existing score.'+(bad.length?' Could not read: '+bad.join(', '):''));
+ }
+ $('appendScoreNotes').addEventListener('click',appendNotes);
+ $('scoreNotes').addEventListener('keydown',e=>{
+  if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();appendNotes();}
+ });
+ $('scoreKey').addEventListener('change',()=>{state.key=$('scoreKey').value;draw();});
+ $('scoreTime').addEventListener('change',()=>{state.time=$('scoreTime').value;draw();});
+ $('clearEditableScore').addEventListener('click',()=>{state.notes=[];draw();setStatus('Score cleared.');});
+ $('saveEditableScore').addEventListener('click',()=>{
+  if(!state.notes.length){setStatus('Add some notes before saving.');return;}
+  const scores=JSON.parse(localStorage.getItem('singscore_saved_scores')||'{}');
+  const id='score_'+Date.now();
+  scores[id]={title:$('scoreTitle').value.trim()||'Untitled score',key:$('scoreKey').value,time:$('scoreTime').value,notes:state.notes,updated:Date.now()};
+  localStorage.setItem('singscore_saved_scores',JSON.stringify(scores));updateSavedList(id);setStatus('Saved "'+scores[id].title+'" on this device.');
+ });
+ $('loadEditableScore').addEventListener('click',()=>{
+  const id=$('savedScoreList').value,scores=JSON.parse(localStorage.getItem('singscore_saved_scores')||'{}'),item=scores[id];
+  if(!item){setStatus('Choose a saved score first.');return;}
+  state.notes=item.notes||[];$('scoreTitle').value=item.title||'';$('scoreKey').value=item.key||'C';$('scoreTime').value=item.time||'4/4';
+  state.key=$('scoreKey').value;state.time=$('scoreTime').value;draw();setStatus('Loaded "'+item.title+'".');
+ });
+ $('deleteEditableScore').addEventListener('click',()=>{
+  const id=$('savedScoreList').value,scores=JSON.parse(localStorage.getItem('singscore_saved_scores')||'{}');
+  if(!id||!scores[id]){setStatus('Choose a saved score first.');return;}
+  delete scores[id];localStorage.setItem('singscore_saved_scores',JSON.stringify(scores));updateSavedList();setStatus('Saved score deleted.');
+ });
+ updateSavedList();draw();
+})();
 
 </script>
 </body>
