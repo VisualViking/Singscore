@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="theme-color" content="#111827">
-<title>SingScore — Version 0.28</title>
+<title>SingScore — Version 0.29</title>
 <style>
   :root { --bg:#f5f7fb; --card:#fff; --ink:#111827; --muted:#667085; --accent:#2563eb; --good:#15803d; --warn:#b45309; }
   *{box-sizing:border-box}
@@ -27,6 +27,23 @@
   .staff-view-label{font-weight:700;color:var(--ink)}
                                       .scan-status{font-weight:650;margin:10px 0;color:var(--muted)}
   
+  .app-header{display:flex;align-items:center;justify-content:space-between;position:relative;gap:12px}
+  .app-header .sub{margin-bottom:8px}
+  .menu-toggle{font-size:23px;padding:9px 14px;min-width:48px}
+  .page-menu{position:absolute;right:0;top:58px;z-index:20;min-width:190px;padding:8px;background:#fff;border:1px solid #d9dee8;border-radius:14px;box-shadow:0 8px 24px #0002}
+  .page-menu[hidden]{display:none}
+  .page-menu button{display:block;width:100%;text-align:left;margin:3px 0;background:#fff;color:#111827;font-size:16px;padding:12px}
+  .page-menu button:hover{background:#f1f5f9}
+  .page h2{font-size:21px;margin:10px 0}
+  .practice-song-row{display:flex;gap:8px;margin-bottom:12px}
+  .practice-song-row select{min-width:0;flex:1;font:inherit;padding:10px;border:1px solid #cbd5e1;border-radius:10px;background:white}
+  .practice-song-row button{font-size:15px;padding:10px 16px}
+  .practice-score-scroll{overflow-x:auto;border:1px solid #d9dee8;border-radius:12px;background:white;margin-bottom:8px}
+  #mainScore{display:block;height:250px;width:auto;max-width:none;border:0;border-radius:0}
+  .scan-placeholder{text-align:center;padding:32px 20px}
+  .scan-placeholder h3{margin:8px 0}
+  .scan-placeholder p{line-height:1.5;color:#475467}
+  .scan-icon{font-size:48px;color:var(--accent)}
   .score-builder .field{display:flex;flex-direction:column;gap:6px;margin:10px 0}
   .score-builder input,.score-builder select,.score-builder textarea{width:100%;font:inherit;font-size:16px;padding:11px;border:1px solid #cbd5e1;border-radius:10px;background:#fff;color:#111827}
   .score-builder textarea{min-height:74px;resize:vertical}
@@ -43,55 +60,30 @@
 </head>
 <body>
 <div class="wrap">
-  <h1>🎤 SingScore</h1>
-  <p class="sub">Version 0.27 — Score Builder</p>
-  <p class="sub">Create and save musical scores, then practice with live pitch detection.</p>
-
-
-
-  <div class="card score-builder" id="scoreBuilder">
-    <h2 style="font-size:20px;margin:0 0 8px">Score Builder</h2>
-    <div class="field">
-      <label for="scoreTitle">Song title</label>
-      <input id="scoreTitle" type="text" placeholder="Enter a song title" value="My song">
+  <header class="app-header">
+    <div>
+      <h1>🎤 SingScore</h1>
+      <p class="sub">Version 0.29</p>
     </div>
-    <div class="score-grid">
-      <div class="field">
-        <label for="scoreKey">Key</label>
-        <select id="scoreKey">
-          <option value="C">C major / A minor</option><option value="G">G major / E minor</option><option value="D">D major / B minor</option><option value="A">A major / F♯ minor</option><option value="E">E major / C♯ minor</option><option value="B">B major / G♯ minor</option><option value="F#">F♯ major / D♯ minor</option><option value="C#">C♯ major / A♯ minor</option>
-          <option value="F">F major / D minor</option><option value="Bb">B♭ major / G minor</option><option value="Eb">E♭ major / C minor</option><option value="Ab">A♭ major / F minor</option><option value="Db">D♭ major / B♭ minor</option><option value="Gb">G♭ major / E♭ minor</option><option value="Cb">C♭ major / A♭ minor</option>
-        </select>
+    <button id="menuToggle" class="menu-toggle secondary" type="button" aria-label="Open navigation" aria-expanded="false">☰</button>
+    <nav id="pageMenu" class="page-menu" hidden>
+      <button type="button" data-page="practice">Practice</button>
+      <button type="button" data-page="builder">Score Builder</button>
+      <button type="button" data-page="scan">Scan</button>
+    </nav>
+  </header>
+
+  <main id="practicePage" class="page">
+    <h2>Practice</h2>
+    <div class="card">
+      <label for="practiceScoreList">Song</label>
+      <div class="practice-song-row">
+        <select id="practiceScoreList"><option value="">No saved scores yet</option></select>
+        <button id="loadPracticeScore" type="button">Load</button>
       </div>
-      <div class="field">
-        <label for="scoreTime">Time</label>
-        <select id="scoreTime"><option value="2/4">2/4</option><option value="3/4">3/4</option><option value="4/4" selected>4/4</option><option value="6/8">6/8</option><option value="3/8">3/8</option><option value="2/2">2/2</option></select>
-      </div>
+      <div class="practice-score-scroll"><canvas id="mainScore" width="700" height="250"></canvas></div>
+      <small>Your selected song's score will appear here.</small>
     </div>
-    <div class="field">
-      <label for="scoreNotes">Notes</label>
-      <textarea id="scoreNotes" placeholder="E¼ F#½ d½ D¹&#10;Enter notes, then press Enter to append them."></textarea>
-      <div class="help">Use A–G for the upper octave and a–g for the lower octave. Add # for sharp, b or ♭ for flat, and n or ♮ for natural. Durations: ⅛, ¼, ½, ¹ (whole). Example: E¼ F#½ d½ D¹. Press Enter to append; Shift+Enter makes a new line.</div>
-    </div>
-    <div class="score-actions">
-      <button id="appendScoreNotes" type="button">Add notes</button>
-      <button id="clearEditableScore" class="secondary" type="button">Clear score</button>
-    </div>
-    <div class="score-status" id="scoreEntryStatus" aria-live="polite">Choose a key and time, then enter notes.</div>
-    <div style="margin-top:14px"><b>Score</b></div>
-    <div class="score-scroll" style="margin-top:8px"><canvas id="editableScore" width="900" height="250"></canvas></div>
-    <div class="score-actions">
-      <button id="saveEditableScore" type="button">Save score</button>
-      <button id="loadEditableScore" class="secondary" type="button">Load selected</button>
-      <button id="deleteEditableScore" class="secondary" type="button">Delete selected</button>
-    </div>
-    <div class="field">
-      <label for="savedScoreList">Saved scores on this device</label>
-      <select id="savedScoreList"><option value="">No saved scores yet</option></select>
-    </div>
-    <div class="help">Saved scores stay in this browser on this device. Export/import between devices can be added later.</div>
-  </div>
-
   <div class="card">
     <div class="buttons">
       <button id="start">Start microphone</button>
@@ -142,9 +134,85 @@
     <p>Use headphones if possible, stand in a quiet room, tap <b>Start microphone</b>, then sing one comfortable sustained note for 2–3 seconds. The blue dot shows the pitch your voice is producing; the green target is the nearest equal-tempered note.</p>
     <small>This version measures pitch, not lyrics or song recognition. Results can be affected by room noise, microphone quality, and vocal harmonics.</small>
   </div>
-</div>
 
+  </main>
+
+  <main id="builderPage" class="page" hidden>
+    <h2>Score Builder</h2>
+    <p class="sub">Create, edit, and save songs on this device.</p>
+  <div class="card score-builder" id="scoreBuilder">
+    <h2 style="font-size:20px;margin:0 0 8px">Score Builder</h2>
+    <div class="field">
+      <label for="scoreTitle">Song title</label>
+      <input id="scoreTitle" type="text" placeholder="Enter a song title" value="My song">
+    </div>
+    <div class="score-grid">
+      <div class="field">
+        <label for="scoreKey">Key</label>
+        <select id="scoreKey">
+          <option value="C">C major / A minor</option><option value="G">G major / E minor</option><option value="D">D major / B minor</option><option value="A">A major / F♯ minor</option><option value="E">E major / C♯ minor</option><option value="B">B major / G♯ minor</option><option value="F#">F♯ major / D♯ minor</option><option value="C#">C♯ major / A♯ minor</option>
+          <option value="F">F major / D minor</option><option value="Bb">B♭ major / G minor</option><option value="Eb">E♭ major / C minor</option><option value="Ab">A♭ major / F minor</option><option value="Db">D♭ major / B♭ minor</option><option value="Gb">G♭ major / E♭ minor</option><option value="Cb">C♭ major / A♭ minor</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="scoreTime">Time</label>
+        <select id="scoreTime"><option value="2/4">2/4</option><option value="3/4">3/4</option><option value="4/4" selected>4/4</option><option value="6/8">6/8</option><option value="3/8">3/8</option><option value="2/2">2/2</option></select>
+      </div>
+    </div>
+    <div class="field">
+      <label for="scoreNotes">Notes</label>
+      <textarea id="scoreNotes" placeholder="E¼ F#½ d½ D¹&#10;Enter notes, then press Enter to append them."></textarea>
+      <div class="help">Use A–G for the upper octave and a–g for the lower octave. Add # for sharp, b or ♭ for flat, and n or ♮ for natural. Durations: ⅛, ¼, ½, ¹ (whole). Example: E¼ F#½ d½ D¹. Press Enter to append; Shift+Enter makes a new line.</div>
+    </div>
+    <div class="score-actions">
+      <button id="appendScoreNotes" type="button">Add notes</button>
+      <button id="clearEditableScore" class="secondary" type="button">Clear score</button>
+    </div>
+    <div class="score-status" id="scoreEntryStatus" aria-live="polite">Choose a key and time, then enter notes.</div>
+    <div style="margin-top:14px"><b>Score</b></div>
+    <div class="score-scroll" style="margin-top:8px"><canvas id="editableScore" width="900" height="250"></canvas></div>
+    <div class="score-actions">
+      <button id="saveEditableScore" type="button">Save score</button>
+      <button id="loadEditableScore" class="secondary" type="button">Load selected</button>
+      <button id="deleteEditableScore" class="secondary" type="button">Delete selected</button>
+    </div>
+    <div class="field">
+      <label for="savedScoreList">Saved scores on this device</label>
+      <select id="savedScoreList"><option value="">No saved scores yet</option></select>
+    </div>
+    <div class="help">Saved scores stay in this browser on this device. Export/import between devices can be added later.</div>
+  </div>
+  </main>
+
+  <main id="scanPage" class="page" hidden>
+    <h2>Scan</h2>
+    <div class="card scan-placeholder">
+      <div class="scan-icon">♫</div>
+      <h3>Hymnal scanning</h3>
+      <p>Scanning is not available yet. This page is reserved for a future scanner that can reliably read printed music.</p>
+      <small>The previous scanner prototype has not been restored.</small>
+    </div>
+  </main>
+</div>
 <script>
+// Page navigation
+(()=>{
+ const toggle=document.getElementById('menuToggle'),menu=document.getElementById('pageMenu');
+ function showPage(name){
+  document.querySelectorAll('.page').forEach(page=>{page.hidden=page.id!==name+'Page';});
+  menu.hidden=true;toggle.setAttribute('aria-expanded','false');
+  window.scrollTo(0,0);
+ }
+ toggle.addEventListener('click',()=>{
+  menu.hidden=!menu.hidden;toggle.setAttribute('aria-expanded',String(!menu.hidden));
+ });
+ menu.querySelectorAll('[data-page]').forEach(button=>button.addEventListener('click',()=>showPage(button.dataset.page)));
+ document.addEventListener('click',event=>{
+  if(!menu.hidden&&!menu.contains(event.target)&&event.target!==toggle){menu.hidden=true;toggle.setAttribute('aria-expanded','false');}
+ });
+ showPage('practice');
+})();
+
 const audio = {ctx:null, stream:null, source:null, analyser:null, raf:null};
 const startBtn=document.getElementById('start'), stopBtn=document.getElementById('stop');
 const statusEl=document.getElementById('status'), meter=document.getElementById('meter');
@@ -493,14 +561,19 @@ document.getElementById('clear').onclick=()=>{
    }
   });
   if(!state.notes.length){ctx.fillStyle='#667085';ctx.font='15px system-ui';ctx.fillText('Your entered melody will appear here.',startX+12,190);}
+  const main=$('mainScore');
+  if(main){main.width=canvas.width;main.height=canvas.height;main.getContext('2d').drawImage(canvas,0,0);}
  }
  function updateSavedList(selected=''){
-  const list=$('savedScoreList'),scores=JSON.parse(localStorage.getItem('singscore_saved_scores')||'{}');
-  list.replaceChildren();
-  const ids=Object.keys(scores);
-  if(!ids.length){const o=document.createElement('option');o.value='';o.textContent='No saved scores yet';list.append(o);return;}
-  ids.sort((a,b)=>(scores[b].updated||0)-(scores[a].updated||0)).forEach(id=>{const o=document.createElement('option');o.value=id;o.textContent=scores[id].title||'Untitled score';list.append(o);});
-  if(selected&&scores[selected])list.value=selected;
+  const scores=JSON.parse(localStorage.getItem('singscore_saved_scores')||'{}');
+  ['savedScoreList','practiceScoreList'].forEach(id=>{
+   const list=$(id);if(!list)return;
+   list.replaceChildren();
+   const ids=Object.keys(scores);
+   if(!ids.length){const o=document.createElement('option');o.value='';o.textContent='No saved scores yet';list.append(o);return;}
+   ids.sort((a,b)=>(scores[b].updated||0)-(scores[a].updated||0)).forEach(key=>{const o=document.createElement('option');o.value=key;o.textContent=scores[key].title||'Untitled score';list.append(o);});
+   if(selected&&scores[selected])list.value=selected;
+  });
  }
  function setStatus(msg){$('scoreEntryStatus').textContent=msg;}
  function appendNotes(){
@@ -525,11 +598,18 @@ document.getElementById('clear').onclick=()=>{
   scores[id]={title:$('scoreTitle').value.trim()||'Untitled score',key:$('scoreKey').value,time:$('scoreTime').value,notes:state.notes,updated:Date.now()};
   localStorage.setItem('singscore_saved_scores',JSON.stringify(scores));updateSavedList(id);setStatus('Saved "'+scores[id].title+'" on this device.');
  });
- $('loadEditableScore').addEventListener('click',()=>{
-  const id=$('savedScoreList').value,scores=JSON.parse(localStorage.getItem('singscore_saved_scores')||'{}'),item=scores[id];
-  if(!item){setStatus('Choose a saved score first.');return;}
+ function loadScoreById(id){
+  const scores=JSON.parse(localStorage.getItem('singscore_saved_scores')||'{}'),item=scores[id];
+  if(!item)return false;
   state.notes=item.notes||[];$('scoreTitle').value=item.title||'';$('scoreKey').value=item.key||'C';$('scoreTime').value=item.time||'4/4';
   state.key=$('scoreKey').value;state.time=$('scoreTime').value;draw();setStatus('Loaded "'+item.title+'".');
+  return true;
+ }
+ $('loadEditableScore').addEventListener('click',()=>{
+  if(!loadScoreById($('savedScoreList').value))setStatus('Choose a saved score first.');
+ });
+ $('loadPracticeScore').addEventListener('click',()=>{
+  if(!loadScoreById($('practiceScoreList').value))alert('Choose a saved song first.');
  });
  $('deleteEditableScore').addEventListener('click',()=>{
   const id=$('savedScoreList').value,scores=JSON.parse(localStorage.getItem('singscore_saved_scores')||'{}');
@@ -537,6 +617,7 @@ document.getElementById('clear').onclick=()=>{
   delete scores[id];localStorage.setItem('singscore_saved_scores',JSON.stringify(scores));updateSavedList();setStatus('Saved score deleted.');
  });
  updateSavedList();draw();
+ $('practiceScoreList').addEventListener('change',()=>{});
 })();
 
 </script>
