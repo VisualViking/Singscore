@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="theme-color" content="#111827">
-<title>SingScore — Version 0.29</title>
+<title>SingScore — Version 0.30</title>
 <style>
   :root { --bg:#f5f7fb; --card:#fff; --ink:#111827; --muted:#667085; --accent:#2563eb; --good:#15803d; --warn:#b45309; }
   *{box-sizing:border-box}
@@ -63,7 +63,7 @@
   <header class="app-header">
     <div>
       <h1>🎤 SingScore</h1>
-      <p class="sub">Version 0.29</p>
+      <p class="sub">Version 0.30</p>
     </div>
     <button id="menuToggle" class="menu-toggle secondary" type="button" aria-label="Open navigation" aria-expanded="false">☰</button>
     <nav id="pageMenu" class="page-menu" hidden>
@@ -78,11 +78,12 @@
     <div class="card">
       <label for="practiceScoreList">Song</label>
       <div class="practice-song-row">
-        <select id="practiceScoreList"><option value="">No saved scores yet</option></select>
-        <button id="loadPracticeScore" type="button">Load</button>
+        <select id="practiceScoreList" aria-label="Choose a song to practice">
+          <option value="">Choose a saved song…</option>
+        </select>
       </div>
       <div class="practice-score-scroll"><canvas id="mainScore" width="700" height="250"></canvas></div>
-      <small>Your selected song's score will appear here.</small>
+      <small>Choose a saved song above to display its score.</small>
     </div>
   <div class="card">
     <div class="buttons">
@@ -561,18 +562,25 @@ document.getElementById('clear').onclick=()=>{
    }
   });
   if(!state.notes.length){ctx.fillStyle='#667085';ctx.font='15px system-ui';ctx.fillText('Your entered melody will appear here.',startX+12,190);}
-  const main=$('mainScore');
-  if(main){main.width=canvas.width;main.height=canvas.height;main.getContext('2d').drawImage(canvas,0,0);}
  }
  function updateSavedList(selected=''){
   const scores=JSON.parse(localStorage.getItem('singscore_saved_scores')||'{}');
+  const practiceList=$('practiceScoreList');
+  const practiceSelection=practiceList.value;
   ['savedScoreList','practiceScoreList'].forEach(id=>{
    const list=$(id);if(!list)return;
+   const previous=id==='practiceScoreList'?practiceSelection:list.value;
    list.replaceChildren();
-   const ids=Object.keys(scores);
-   if(!ids.length){const o=document.createElement('option');o.value='';o.textContent='No saved scores yet';list.append(o);return;}
-   ids.sort((a,b)=>(scores[b].updated||0)-(scores[a].updated||0)).forEach(key=>{const o=document.createElement('option');o.value=key;o.textContent=scores[key].title||'Untitled score';list.append(o);});
-   if(selected&&scores[selected])list.value=selected;
+   const ids=Object.keys(scores).sort((a,b)=>(scores[b].updated||0)-(scores[a].updated||0));
+   if(!ids.length){
+    const o=document.createElement('option');o.value='';o.textContent=id==='practiceScoreList'?'Choose a saved song…':'No saved scores yet';list.append(o);return;
+   }
+   if(id==='practiceScoreList'){
+    const o=document.createElement('option');o.value='';o.textContent='Choose a saved song…';list.append(o);
+   }
+   ids.forEach(key=>{const o=document.createElement('option');o.value=key;o.textContent=scores[key].title||'Untitled score';list.append(o);});
+   const desired=id==='savedScoreList'?(selected||previous):previous;
+   if(desired&&scores[desired])list.value=desired;
   });
  }
  function setStatus(msg){$('scoreEntryStatus').textContent=msg;}
@@ -608,16 +616,31 @@ document.getElementById('clear').onclick=()=>{
  $('loadEditableScore').addEventListener('click',()=>{
   if(!loadScoreById($('savedScoreList').value))setStatus('Choose a saved score first.');
  });
- $('loadPracticeScore').addEventListener('click',()=>{
-  if(!loadScoreById($('practiceScoreList').value))alert('Choose a saved song first.');
- });
+ function showPracticeScore(id){
+  const main=$('mainScore'),mainCtx=main.getContext('2d');
+  if(!id){
+   main.width=700;main.height=250;mainCtx.fillStyle='#fff';mainCtx.fillRect(0,0,main.width,main.height);
+   mainCtx.fillStyle='#667085';mainCtx.font='16px system-ui';mainCtx.fillText('Choose a saved song above.',24,130);
+   return;
+  }
+  const scores=JSON.parse(localStorage.getItem('singscore_saved_scores')||'{}'),item=scores[id];
+  if(!item){showPracticeScore('');return;}
+  const editor={notes:state.notes,key:state.key,time:state.time,barCount:state.barCount};
+  state.notes=(item.notes||[]).map(note=>({...note}));
+  state.key=item.key||'C';state.time=item.time||'4/4';
+  draw();
+  main.width=canvas.width;main.height=canvas.height;
+  mainCtx.drawImage(canvas,0,0);
+  state.notes=editor.notes;state.key=editor.key;state.time=editor.time;state.barCount=editor.barCount;
+  draw();
+ }
+ $('practiceScoreList').addEventListener('change',()=>showPracticeScore($('practiceScoreList').value));
  $('deleteEditableScore').addEventListener('click',()=>{
   const id=$('savedScoreList').value,scores=JSON.parse(localStorage.getItem('singscore_saved_scores')||'{}');
   if(!id||!scores[id]){setStatus('Choose a saved score first.');return;}
   delete scores[id];localStorage.setItem('singscore_saved_scores',JSON.stringify(scores));updateSavedList();setStatus('Saved score deleted.');
  });
- updateSavedList();draw();
- $('practiceScoreList').addEventListener('change',()=>{});
+ updateSavedList();draw();showPracticeScore('');
 })();
 
 </script>
