@@ -116,16 +116,19 @@ private fun PracticeScreen() {
     var status by remember { mutableStateOf("Microphone is off") }
     var errorMessage by remember { mutableStateOf<String?>(null) }
     var confidence by remember { mutableStateOf(0.0) }
+    var inputLevel by remember { mutableStateOf(0.0) }
 
     val startRecording: () -> Unit = {
         errorMessage = null
         currentNote = "--"
         confidence = 0.0
+        inputLevel = 0.0
         status = "Listening for a note…"
         isListening = true
         source.start(
             onEstimate = { estimate, stablePitch, _ ->
                 mainHandler.post {
+                    inputLevel = estimate.rms
                     if (estimate.frequencyHz == null || stablePitch == null) {
                         currentNote = "--"
                         status = "Listening… sing a steady note"
@@ -178,6 +181,9 @@ private fun PracticeScreen() {
                     fontWeight = FontWeight.Bold
                 )
                 Text(status, color = TextMuted)
+                if (isListening) {
+                    Text("Microphone level: " + (inputLevel * 100).toInt().toString() + "%", color = TextMuted, fontSize = 12.sp)
+                }
                 if (isListening && currentNote != "--") {
                     Text("Signal: " + (confidence * 100).toInt().toString() + "%", color = TextMuted, fontSize = 12.sp)
                 }
