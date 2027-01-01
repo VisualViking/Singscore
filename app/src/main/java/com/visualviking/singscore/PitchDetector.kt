@@ -53,7 +53,7 @@ class PitchDetector(
         var running = 0.0
         for (lag in 1..maxLag) {
             var difference = 0.0
-            val limit = size - maxLag
+            val limit = size - lag
             for (i in 0 until limit) {
                 val delta = samples[i].toDouble() - samples[i + lag].toDouble()
                 difference += delta * delta
