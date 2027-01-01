@@ -39,6 +39,19 @@ class PitchDetectorTest {
     }
 
     @Test
+    fun detectorFindsLowBassE2Tone() {
+        val sampleRate = 44_100
+        val frequency = 82.41
+        val samples = FloatArray(2048) { index ->
+            (0.2 * kotlin.math.sin(2.0 * Math.PI * frequency * index / sampleRate)).toFloat()
+        }
+        val result = PitchDetector().detect(samples, sampleRate)
+        assertTrue(result.frequencyHz != null)
+        assertEquals(frequency, result.frequencyHz!!, 2.0)
+        assertTrue(result.confidence > 0.80)
+    }
+
+    @Test
     fun silenceIsRejected() {
         val result = PitchDetector().detect(FloatArray(2048), 44_100)
         assertEquals(null, result.frequencyHz)
