@@ -85,9 +85,11 @@ class AudioRecordPitchSource(
     }
 
     private fun createRecorder(bufferBytes: Int): AudioRecord? {
+        // Prefer the standard MIC route. Some devices initialize UNPROCESSED
+        // successfully but provide a near-silent stream through that route.
         val sources = intArrayOf(
-            MediaRecorder.AudioSource.UNPROCESSED,
-            MediaRecorder.AudioSource.MIC
+            MediaRecorder.AudioSource.MIC,
+            MediaRecorder.AudioSource.UNPROCESSED
         )
         for (source in sources) {
             try {
