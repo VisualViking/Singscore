@@ -182,7 +182,7 @@ private fun PracticeScreen() {
                 )
                 Text(status, color = TextMuted)
                 if (isListening) {
-                    Text("Microphone level: " + (inputLevel * 100).toInt().toString() + "%", color = TextMuted, fontSize = 12.sp)
+                    Text(String.format(java.util.Locale.US, "Microphone level: %.2f%% (RMS %.4f)", inputLevel * 100.0, inputLevel), color = TextMuted, fontSize = 12.sp)
                 }
                 if (isListening && currentNote != "--") {
                     Text("Signal: " + (confidence * 100).toInt().toString() + "%", color = TextMuted, fontSize = 12.sp)
